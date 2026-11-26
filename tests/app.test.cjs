@@ -45,7 +45,7 @@ function app(initial = { entries: [] }, backend = null) {
   const instrumented = source.replace(/\}\)\(\);\s*$/, `globalThis.api = {
     validateData, statistics, agoParts, ageColor, dayNumber, toISO, today,
     tasks, openAdd, openHistory, setView, render, nextTime, close,
-    state: () => ({ entries, taskSettings, storageBlocked, mode, busy, cloudReady })
+    state: () => ({ entries, taskSettings, tags, storageBlocked, mode, busy, cloudReady })
   }; })();`);
   vm.runInContext(instrumented, context);
   return {
@@ -408,4 +408,85 @@ test('история группируется по месяцам, статус 
   assert.match(a.element('taskSaveStatus').textContent, /Сохранено на этом устройстве/);
   a.failWrites(); await a.click('markTaskBtn');
   assert.match(a.element('taskSaveStatus').textContent, /Не удалось подтвердить/);
+});
+
+// ---------- теги ----------
+const plain = x => JSON.parse(JSON.stringify(x));
+const pick = (attr, value) => ({ target: { closest: sel => sel === `[${attr}]` ? { dataset: { [attr.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase())]: value } } : null } });
+const tagged = () => ({
+  version: 2,
+  tags: [{ id: 'g1', name: 'Красота', color: '#b9506d' }, { id: 'g2', name: 'Уборка', color: '#4f7fa8' }],
+  taskSettings: { 'чистка лица': { archived: false, interval: null, tags: ['g1'] }, 'помыла холодильник': { archived: false, interval: null, tags: ['g2', 'gone'] } },
+  entries: [entry('a', '2024-01-01', 'Чистка лица'), entry('b', '2024-01-02', 'Помыла холодильник'), entry('c', '2024-01-03', 'Полить цветы')],
+});
+
+test('теги: проверка данных отбрасывает ссылки на несуществующие теги и не принимает повторы', () => {
+  const a = app();
+  const data = a.validateData(tagged());
+  assert.deepEqual(plain(data.taskSettings['помыла холодильник'].tags), ['g2']);
+  assert.equal(data.tags.length, 2);
+  assert.throws(() => a.validateData({ entries: [], tags: [{ id: 'x', name: 'Уборка' }, { id: 'y', name: ' уборка ' }] }));
+  assert.throws(() => a.validateData({ entries: [], tags: 'Уборка' }));
+});
+
+test('теги: фильтр списка показывает только дела с тегом и «без тега»', () => {
+  const a = app(tagged());
+  a.element('tagFilter').handlers.click(pick('data-filter', 'g2'));
+  assert.match(a.element('list').innerHTML, /Помыла холодильник/);
+  assert.doesNotMatch(a.element('list').innerHTML, /Чистка лица|Полить цветы/);
+  a.element('tagFilter').handlers.click(pick('data-filter', 'none'));
+  assert.match(a.element('list').innerHTML, /Полить цветы/);
+  assert.doesNotMatch(a.element('list').innerHTML, /Помыла холодильник/);
+  a.element('tagFilter').handlers.click(pick('data-filter', ''));
+  assert.match(a.element('list').innerHTML, /Чистка лица/);
+});
+
+test('теги: новое дело получает выбранные теги, существующее — не меняется', async () => {
+  const a = app(tagged());
+  a.openAdd('2024-02-01', 'Помыла голову');
+  assert.equal(a.element('addTags').hidden, false);
+  await a.element('addTagChips').handlers.click(pick('data-add-tag', 'g1'));
+  await a.click('saveBtn');
+  assert.deepEqual(plain(a.tasks().find(t => t.key === 'помыла голову').settings.tags), ['g1']);
+  assert.deepEqual(JSON.parse(a.stored()).taskSettings['помыла голову'].tags, ['g1']);
+  a.openAdd('2024-02-02', 'Чистка лица');
+  assert.equal(a.element('addTags').hidden, true);
+});
+
+test('теги: переключение в карточке дела сохраняется', async () => {
+  const a = app(tagged());
+  a.openHistory('полить цветы');
+  await a.element('taskTagChips').handlers.click(pick('data-task-tag', 'g2'));
+  assert.deepEqual(JSON.parse(a.stored()).taskSettings['полить цветы'].tags, ['g2']);
+  await a.element('taskTagChips').handlers.click(pick('data-task-tag', 'g2'));
+  assert.deepEqual(JSON.parse(a.stored()).taskSettings['полить цветы'].tags, []);
+});
+
+test('теги: удаление тега снимает его с дел, отмена возвращает', async () => {
+  const a = app(tagged());
+  await a.element('tagManager').handlers.click(pick('data-delete-tag', 'g1'));
+  assert.equal(a.state().tags.some(g => g.id === 'g1'), false);
+  assert.deepEqual(plain(a.tasks().find(t => t.key === 'чистка лица').settings.tags), []);
+  assert.equal(a.state().entries.length, 3);
+  await a.click('toastUndo');
+  assert.deepEqual(plain(a.tasks().find(t => t.key === 'чистка лица').settings.tags), ['g1']);
+});
+
+test('теги: импорт сопоставляет теги по названию и добавляет новые', async () => {
+  const a = app({ version: 2, tags: [{ id: 'mine', name: 'уборка', color: '#4f7fa8' }], entries: [entry('x', '2024-01-05', 'Пылесос')], taskSettings: {} });
+  await a.import(tagged());
+  const st = a.state();
+  assert.equal(st.tags.length, 2);
+  assert.equal(st.tags.find(g => g.name === 'уборка').id, 'mine');
+  assert.deepEqual(plain(st.taskSettings['помыла холодильник'].tags), ['mine']);
+  assert.equal(st.taskSettings['чистка лица'].tags.length, 1);
+  assert.equal(st.tags.find(g => g.id === st.taskSettings['чистка лица'].tags[0]).name, 'Красота');
+});
+
+test('теги попадают в резервную копию', async () => {
+  const a = app(tagged());
+  await a.click('exportBtn');
+  const saved = JSON.parse(await a.downloads.at(-1).text());
+  assert.equal(saved.tags.length, 2);
+  assert.deepEqual(saved.taskSettings['чистка лица'].tags, ['g1']);
 });

@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const mock = process.argv.includes('--mock-cloud');
 const allowed = new Set(['index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'cloud.js', 'supabase-config.js']);
-let data = { revision: 0, tasks: [], entries: [], imports: [] };
+let data = { revision: 0, tag_defs: [], tasks: [], entries: [], imports: [] };
 http.createServer(async (req, res) => {
   const route = new URL(req.url, 'http://localhost').pathname;
   const send = (value, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(value)); };

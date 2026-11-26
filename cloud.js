@@ -11,10 +11,11 @@
       const key = normalize(entry.name);
       if (!grouped.has(key)) {
         const settings = data.taskSettings[key] || {};
-        grouped.set(key, { id: settings.id || uuid(), name: entry.name, archived: settings.archived === true, interval_days: settings.interval ?? null });
+        grouped.set(key, { id: settings.id || uuid(), name: entry.name, archived: settings.archived === true, interval_days: settings.interval ?? null, tags: Array.isArray(settings.tags) ? settings.tags : [] });
       }
     }
     return {
+      tag_defs: Array.isArray(data.tags) ? data.tags : [],
       tasks: [...grouped.values()],
       entries: data.entries.map(e => ({ id: e.id, task_id: grouped.get(normalize(e.name)).id, date: e.date, created: e.created })),
     };
@@ -23,9 +24,11 @@
     if (!data || !Number.isSafeInteger(data.revision) || !Array.isArray(data.tasks) || !Array.isArray(data.entries) || !Array.isArray(data.imports)) throw new CloudError('Облако вернуло неизвестный формат данных.', 'DATA');
     const byId = new Map(data.tasks.map(t => [t.id, t]));
     const taskSettings = Object.create(null);
-    for (const t of data.tasks) taskSettings[normalize(t.name)] = { id: t.id, interval: t.interval_days, archived: t.archived };
+    // tag_defs отсутствует, пока в Supabase не выполнена миграция migration-tags.sql.
+    const tagsSupported = Array.isArray(data.tag_defs);
+    for (const t of data.tasks) taskSettings[normalize(t.name)] = { id: t.id, interval: t.interval_days, archived: t.archived, tags: Array.isArray(t.tags) ? t.tags : [] };
     return {
-      version: 2, taskSettings,
+      version: 2, taskSettings, tags: tagsSupported ? data.tag_defs : [], tagsSupported,
       entries: data.entries.map(e => {
         const task = byId.get(e.task_id);
         if (!task) throw new CloudError('Не найдена связь записи с делом.', 'DATA');

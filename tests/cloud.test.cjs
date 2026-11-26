@@ -66,7 +66,7 @@ test('секретный ключ и произвольный URL не прин�
 });
 
 test('кодирование сохраняет ID дела, архив и повторные выполнения', () => {
-  const data = { taskSettings: { 'дело': { id: 'stable', interval: 3, archived: true } }, entries: [
+  const data = { tags: [{ id: 'g1', name: 'Уборка', color: '#4f7fa8' }], taskSettings: { 'дело': { id: 'stable', interval: 3, archived: true, tags: ['g1'] } }, entries: [
     { id: 'a', name: 'Дело', date: '2024-01-01', created: 1 }, { id: 'b', name: 'Дело', date: '2024-01-01', created: 2 },
   ] };
   const encoded = encode(data);
@@ -75,6 +75,15 @@ test('кодирование сохраняет ID дела, архив и по�
   const decoded = decode({ ...encoded, revision: 1, imports: [] });
   assert.deepEqual(decoded.entries, data.entries);
   assert.deepEqual(decoded.taskSettings['дело'], data.taskSettings['дело']);
+  assert.deepEqual(decoded.tags, data.tags);
+  assert.equal(decoded.tagsSupported, true);
+});
+
+test('облако без миграции тегов распознаётся', () => {
+  const decoded = decode({ revision: 1, imports: [], tasks: [{ id: 't', name: 'Дело', archived: false, interval_days: null }], entries: [{ id: 'e', task_id: 't', date: '2024-01-01', created: 1 }] });
+  assert.equal(decoded.tagsSupported, false);
+  assert.deepEqual(decoded.tags, []);
+  assert.deepEqual(decoded.taskSettings['дело'].tags, []);
 });
 
 test('новый запуск использует постоянное хранилище, а не сессию вкладки', async () => {
