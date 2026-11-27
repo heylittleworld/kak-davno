@@ -44,7 +44,7 @@ function app(initial = { entries: [] }, backend = null) {
   });
   const instrumented = source.replace(/\}\)\(\);\s*$/, `globalThis.api = {
     validateData, statistics, agoParts, ageColor, dayNumber, toISO, today,
-    tasks, openAdd, openHistory, setView, render, nextTime, close,
+    tasks, openAdd, openHistory, setView, render, nextTime, close, ringInfo, setDisplay, icsFile,
     state: () => ({ entries, taskSettings, tags, storageBlocked, mode, busy, cloudReady })
   }; })();`);
   vm.runInContext(instrumented, context);
@@ -199,9 +199,12 @@ test('экранирует импортированные идентификат
   assert.doesNotMatch(a.element('histList').innerHTML, /data-id="a" onmouseover/);
 });
 
-test('365 дней отображаются как год, интервал влияет на цвет', async () => {
+test('давность показывается точными днями без округления, интервал влияет на цвет', async () => {
   const a = app();
-  assert.equal(a.agoParts(365)[0], 1);
+  assert.deepEqual([...a.agoParts(31)], [31, 'день']);
+  assert.deepEqual([...a.agoParts(59)], [59, 'дней']);
+  assert.deepEqual([...a.agoParts(92)], [92, 'дня']);
+  assert.deepEqual([...a.agoParts(365)], [365, 'дней']);
   assert.equal(a.ageColor(13, 14), 'var(--fresh)');
   assert.equal(a.ageColor(14, 14), 'var(--mid)');
   assert.equal(a.ageColor(15, 14), 'var(--old)');
@@ -348,7 +351,7 @@ test('следующая дата учитывает переход года и 
   assert.equal(c.nextTime(c.tasks()[0]), '');
 });
 
-test('мини-календарь переключает год, показывает повторы, график считает разные дни', () => {
+test('мини-календарь переключает год и показывает повторы, графика промежутков нет', () => {
   const a = app({ entries: [entry('a', '2024-12-25'), entry('b', '2024-12-25'), entry('c', '2025-01-01'), entry('d', '2025-01-04')] });
   a.openHistory('полить цветы');
   const targetMonth = 2025 * 12;
@@ -359,8 +362,7 @@ test('мини-календарь переключает год, показыв�
     currentMonth += step;
   }
   assert.match(a.element('taskStats').innerHTML, /январь 2025/);
-  assert.match(a.element('taskStats').innerHTML, /7 дн. после предыдущего выполнения/);
-  assert.match(a.element('taskStats').innerHTML, /3 дн. после предыдущего выполнения/);
+  assert.doesNotMatch(a.element('taskStats').innerHTML, /Промежутки между выполнениями|<svg/);
   a.element('taskStats').handlers.click({ target: { closest: () => ({ dataset: { month: '-1' } }) } });
   assert.match(a.element('taskStats').innerHTML, /декабрь 2024/);
   assert.match(a.element('taskStats').innerHTML, /×2/);
@@ -489,4 +491,58 @@ test('теги попадают в резервную копию', async () => {
   const saved = JSON.parse(await a.downloads.at(-1).text());
   assert.equal(saved.tags.length, 2);
   assert.deepEqual(saved.taskSettings['чистка лица'].tags, ['g1']);
+});
+
+// ---------- кольца, список, карточка ----------
+const ago = (a, n) => { const d = a.today(); d.setDate(d.getDate() - n); return a.toISO(d); };
+const ringsData = a => ({ version: 2, tags: [{ id: 'g1', name: 'Красота', color: '#C2416B' }],
+  taskSettings: { 'ботокс': { archived: false, interval: 90, tags: ['g1'] } },
+  entries: [entry('b1', ago(a, 52), 'Ботокс'), entry('b2', ago(a, 140), 'Ботокс'),
+    entry('h1', ago(a, 64), 'Холодильник'), entry('h2', ago(a, 94), 'Холодильник'), entry('h3', ago(a, 124), 'Холодильник'),
+    entry('c1', ago(a, 5), 'Цветы')] });
+
+test('кольцо: основа — интервал, иначе обычный ритм, иначе «не известен»', () => {
+  const probe = app(); const a = app(ringsData(probe));
+  const by = key => a.ringInfo(a.tasks().find(t => t.key === key));
+  assert.equal(by('ботокс').basis, 90); assert.equal(by('ботокс').fromInterval, true);
+  assert.equal(by('ботокс').state, 'ok'); assert.equal(by('ботокс').left, 38);
+  assert.equal(by('холодильник').basis, 30); assert.equal(by('холодильник').state, 'due');
+  assert.equal(by('цветы').state, 'none');
+});
+
+test('главный экран: кольца по полкам тегов, переключатель на список запоминается', () => {
+  const probe = app(); const a = app(ringsData(probe));
+  a.setView('list');
+  assert.match(a.element('list').innerHTML, /class="shelf-head"><h2>Красота<\/h2>/);
+  assert.match(a.element('list').innerHTML, /<h2>Без тега<\/h2>/);
+  assert.match(a.element('list').innerHTML, /ring-card" data-key="ботокс"/);
+  assert.match(a.element('statusPills').innerHTML, /1 пора/);
+  a.setDisplay('list');
+  assert.match(a.element('list').innerHTML, /class="glist"/);
+  assert.match(a.element('list').innerHTML, /Красота · через 38 дней/);
+  assert.match(a.element('list').innerHTML, /Пора · обычно раз в 30 дн\./);
+  assert.match(a.element('list').innerHTML, /<b>52<\/b><span>дня<\/span>/);
+});
+
+test('карточка дела: круг года, плитки и блоки инфографики', () => {
+  const probe = app(); const a = app(ringsData(probe));
+  a.openHistory('ботокс');
+  assert.match(a.element('taskDial').innerHTML, /90 д<\/b><span>интервал/);
+  assert.match(a.element('taskDial').innerHTML, /до срока 38 дней/);
+  const html = a.element('taskStats').innerHTML;
+  assert.match(html, /Дальше по ритму/);
+  assert.match(html, /data-ics="[0-9-]+,[0-9-]+,[0-9-]+"/);
+  assert.match(html, /Покажу, когда будет хотя бы три отметки/);
+  a.openHistory('холодильник');
+  assert.match(a.element('taskStats').innerHTML, /2 из 2<\/b> последних раз — вовремя/);
+  assert.match(a.element('taskStats').innerHTML, /В какие дни недели/);
+});
+
+test('файл для Календаря: событие на весь день на каждую дату', async () => {
+  const a = app();
+  const text = await a.icsFile('Ботокс; лицо', ['2027-01-04', '2027-04-04']).text();
+  assert.match(text, /^BEGIN:VCALENDAR\r\n/);
+  assert.equal(text.match(/BEGIN:VEVENT/g).length, 2);
+  assert.match(text, /DTSTART;VALUE=DATE:20270104\r\nDTEND;VALUE=DATE:20270105/);
+  assert.ok(text.includes('SUMMARY:Ботокс\\; лицо'));
 });
