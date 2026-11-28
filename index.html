@@ -1374,10 +1374,14 @@
     const radius = new Map(visible.map((o, i) => [o.id, visible.length === 1 ? 102 : 74 + i * 56 / (visible.length - 1)]));
     const monthA = m => monthHours(year, m).map(hAng);
     let svg = '';
-    // «Мой» круг: месяцы закрашены (лето тёплым), чтобы были видны их размеры
+    // «Мой» круг: месяцы закрашены пастельными цветами сезонов, соседние месяцы — чуть светлее/темнее.
+    const SEASON = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;   // зима, весна, лето, осень
+    // зима — синяя, весна — нежно-розовая (цветение), лето — зелёное, осень — серая; всё пастельное
+    const SEASON_FILL = [['#E1E9F6', '#EAF0F9'], ['#F4E6EE', '#F8EEF3'], ['#E1EFE0', '#EAF4E9'], ['#E0E1E5', '#E8E9EC']];
+    const SEASON_INK = ['#3C5678', '#7A4560', '#3C6A45', '#5A5F6E'];
     if (mine) for (let m = 0; m < 12; m++) {
       const [a0, a1] = monthA(m), [x0, y0] = P(a0, 146), [x1, y1] = P(a1, 146), [u0, v0] = P(a0, 54), [u1, v1] = P(a1, 54);
-      const fill = m >= 5 && m <= 7 ? (m % 2 ? '#F6E7C8' : '#F2DDB4') : (m % 2 ? '#E9ECF3' : '#E1E5EE');
+      const fill = SEASON_FILL[SEASON(m)][m % 2];
       svg += `<path d="M${u0} ${v0} L${x0} ${y0} A146 146 0 0 1 ${x1} ${y1} L${u1} ${v1} A54 54 0 0 0 ${u0} ${v0}Z" fill="${fill}" stroke="#EEF0F5" stroke-width="2" pointer-events="none"/>`;
     }
     for (let m = 0; m < 12; m++) {
@@ -1390,7 +1394,7 @@
     for (let m = 0; m < 12; m++) {
       if (!mine) { const [x0, y0] = P(monthA(m)[0], 58), [x1, y1] = P(monthA(m)[0], 144); svg += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#DADEE8" stroke-dasharray="2 4" pointer-events="none"/>`; }
       const [h0, h1] = monthHours(year, m), [lx, ly] = P(hAng((h0 + h1) / 2), mine ? 163 : 160), on = yearMonth === m;
-      const label = mine ? MY_NAMES[m] : 'ЯФМАМИИАСОНД'[m], ink = on ? '#1E2230' : mine && m >= 5 && m <= 7 ? '#8A5A12' : mine ? '#3B4256' : '#6A7086';
+      const label = mine ? MY_NAMES[m] : 'ЯФМАМИИАСОНД'[m], ink = on ? '#1E2230' : mine ? SEASON_INK[SEASON(m)] : '#6A7086';
       svg += `<text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="middle" font-size="${mine ? (on ? 12.5 : 11.5) : on ? 14 : 12}" font-weight="${on || mine ? 800 : 700}" fill="${ink}" pointer-events="none">${label}</text>`;
     }
     const color = new Map(orbits.map(o => [o.id, o.color]));
