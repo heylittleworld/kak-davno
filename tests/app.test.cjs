@@ -44,7 +44,7 @@ function app(initial = { entries: [] }, backend = null) {
   });
   const instrumented = source.replace(/\}\)\(\);\s*$/, `globalThis.api = {
     validateData, statistics, agoParts, ageColor, dayNumber, toISO, today,
-    tasks, openAdd, openHistory, setView, render, nextTime, close, ringInfo, setDisplay, icsFile, setCalMode, orbitsFor,
+    tasks, openAdd, openHistory, setView, render, nextTime, close, ringInfo, setDisplay, icsFile, setCalMode, orbitsFor, yearHour, monthHours,
     state: () => ({ entries, taskSettings, tags, storageBlocked, mode, busy, cloudReady })
   }; })();`);
   vm.runInContext(instrumented, context);
@@ -635,4 +635,29 @@ test('год по кругу: больше четырёх тегов — пер�
   const a = app({ version: 2, tags: tagsList, taskSettings: settings, entries: list });
   const { orbits } = a.orbitsFor(a.tasks());
   assert.equal(orbits.map(o => o.name).join(','), 'А,Б,В,Другое');
+});
+
+test('«Мой» круг года: месяцы на 12-часовом циферблате, как договорились', () => {
+  const a = app();
+  const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} ≈ ${y}`);
+  const b = m => [...a.monthHours(2026, m, 'mine')];
+  near(b(0)[0], 0); near(b(4)[1], 3);        // январь–май: 12–3
+  near(b(5)[0], 3); near(b(7)[1], 6);        // лето: 3–6
+  near(b(8)[0], 6); near(b(8)[1], 8);        // сентябрь: 6–8
+  near(b(9)[0], 8); near(b(9)[1], 9);        // октябрь: 8–9
+  near(b(10)[1], 10.5); near(b(11)[1], 12);  // ноябрь 9–10:30, декабрь 10:30–12
+  // середина июня (15 из 30 дней) — около 3:30
+  near(a.yearHour('2026-06-15', 'mine'), 3 + 14.5 / 30);
+  // «Точный» — пропорционально дню года
+  near(a.yearHour('2026-07-02', 'exact'), (182 + 0.5) / 365 * 12);
+});
+
+test('переключатель «Мой / Точный» меняет круг и запоминается', () => {
+  const a = app(yearSeed());
+  a.setView('cal'); a.setCalMode('year');
+  assert.match(a.element('yearDial').innerHTML, /Мой круг года/);
+  assert.match(a.element('yearDial').innerHTML, />Сентябрь</);
+  a.element('scaleExact').handlers.click();
+  assert.match(a.element('yearDial').innerHTML, /Год по кругу/);
+  assert.doesNotMatch(a.element('yearDial').innerHTML, />Сентябрь</);
 });
