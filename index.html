@@ -224,6 +224,8 @@
     display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
   .pill.due { background: var(--due-soft); color: var(--due-ink); }
   .pill.due i { width: 8px; height: 8px; border-radius: 50%; background: var(--old); }
+  .pill.on { background: var(--ink); color: #fff; }
+  .pill.on i { background: #fff; }
   .shelf { margin-top: 18px; }
   .shelf:first-child { margin-top: 6px; }
   .shelf-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
@@ -259,31 +261,41 @@
   .insight h3 { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
   .insight p { color: #3B4256; font-weight: 500; }
   .insight p b { color: var(--ink); font-weight: 800; }
-  .hits { display: flex; justify-content: space-between; gap: 4px; margin-top: 12px; }
-  .hits i { width: 20px; height: 20px; border-radius: 50%; background: var(--tc); flex-shrink: 0; }
-  .hits i.late { background: none; border: 3px solid var(--old); }
-  .legend { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--tc); }
-  .legend i.late { background: none; border: 2px solid var(--old); }
-  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 96px; margin-top: 12px; }
-  .week div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
-  .week i { width: 100%; border-radius: 6px; background: color-mix(in srgb, var(--tc) 22%, white); min-height: 4px; }
-  .week .top i { background: var(--tc); }
-  .week span { font-size: 12px; font-weight: 700; color: var(--muted); }
-  .week .top span { color: var(--ink); font-weight: 800; }
   .next { display: flex; gap: 6px; margin-top: 12px; }
   .next span { flex: 1; min-height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: color-mix(in srgb, var(--tc) 16%, white); color: var(--ink); text-align: center; padding: 4px; }
   .next span:first-child { background: var(--tc); color: #fff; }
   .next b { font-size: 16px; font-weight: 800; }
   .next small { font-size: 11px; font-weight: 600; color: inherit !important; opacity: .85; }
-  .yoy { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .yoy-bars { display: flex; gap: 10px; align-items: flex-end; flex-shrink: 0; }
-  .yoy-bars div { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
-  .yoy-bars i { display: block; width: 34px; border-radius: 6px; background: color-mix(in srgb, var(--tc) 22%, white); }
-  .yoy-bars div:last-child i { background: var(--tc); }
-  .yoy-bars div:last-child { color: var(--ink); font-weight: 800; }
+  /* календарь: год по кругу */
+  .cal-mode { display: flex; background: var(--soft); border-radius: 10px; padding: 2px; margin: 4px 0 12px; }
+  .cal-mode button { flex: 1; min-height: 36px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .cal-mode button.on { background: var(--card); color: var(--ink); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .year-nav { display: flex; justify-content: space-between; align-items: center; }
+  .year-nav b { font-size: 20px; font-weight: 800; }
+  .round-btn.light { background: var(--card); }
+  .round-btn:disabled { opacity: .35; }
+  .year-dial { display: block; width: 100%; max-width: 380px; margin: 6px auto 0; height: auto; touch-action: manipulation; }
+  .year-dial .sector { fill: transparent; cursor: pointer; outline: none; }
+  .year-dial .sector.sel { fill: rgba(30,34,48,.07); }
+  .year-dial .sector:focus-visible { fill: rgba(47,111,176,.14); }
+  .year-legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  .year-legend button { min-height: 36px; padding: 0 12px; border-radius: 18px; background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+  .year-legend button i { width: 10px; height: 10px; border-radius: 50%; background: var(--tc); }
+  .year-legend button b { font-weight: 800; }
+  .year-legend button[aria-pressed="false"] { opacity: .45; }
+  .year-legend button[aria-pressed="false"] i { background: none; border: 2px solid var(--tc); }
+  .year-hint { text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 0; line-height: 1.5; }
+  .month-card { margin-top: 12px; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  .month-card header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 10px; max-width: none; margin: 0; }
+  .month-card h3 { margin: 0; font-size: 18px; font-weight: 800; }
+  .month-card header button { min-height: 36px; padding: 0 12px; border-radius: 18px; background: var(--bg); color: var(--accent); font-weight: 700; font-size: 13px; }
+  .month-card ul { list-style: none; margin: 0; padding: 0; }
+  .month-card li { border-top: 1px solid #ECEEF3; }
+  .month-card li button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; text-align: left; }
+  .month-card .md { width: 74px; flex-shrink: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .month-card .mdot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .month-card .mname { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
   .ics-btn { width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; background: var(--bg); color: var(--accent); font-weight: 700; font-size: 15px; }
 
   /* Клавиатура iPhone: шторка поднимается над ней (см. fitKeyboard в скрипте). */
@@ -325,6 +337,21 @@
 </div>
 
 <section id="cal" hidden>
+  <div class="cal-mode" role="group" aria-label="Вид календаря">
+    <button id="calModeMonth" class="on" aria-pressed="true">Месяц</button>
+    <button id="calModeYear" aria-pressed="false">Год</button>
+  </div>
+  <div id="calYearView" hidden>
+    <div class="year-nav">
+      <button class="round-btn light" id="prevY" aria-label="Предыдущий год"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b id="yearTitle"></b>
+      <button class="round-btn light" id="nextY" aria-label="Следующий год"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div id="yearDial"></div>
+    <div class="year-legend" id="yearLegend" role="group" aria-label="Орбиты"></div>
+    <div id="yearMonth"></div>
+  </div>
+  <div id="calMonthView">
   <div class="cal-top">
     <button id="prevM" aria-label="Предыдущий месяц">‹</button>
     <h3 id="monthTitle"></h3>
@@ -333,6 +360,7 @@
   <select class="filter" id="calFilter" aria-label="Фильтр по делу"></select>
   <div class="grid" id="calGrid"></div>
   <div class="day-panel" id="dayPanel"></div>
+  </div>
 </section>
 
 
@@ -586,15 +614,18 @@
   // ---------- главный экран ----------
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function render() { renderList(); renderPills(); updateToggle(); renderCal(); updateStorageUI(); }
+  function render() { renderList(); updateToggle(); renderCal(); updateStorageUI(); }
 
   function renderList() {
     const all = tasks().filter(t => Boolean(t.settings.archived) === (view === 'archive'));
     $('searchWrap').hidden = !all.length && !$('search').value;
     renderTagFilter(all);
+    if (!all.length) renderPills([]);
     const q = norm($('search').value || '');
     const byTag = all.filter(t => tagFilter === '' ? true : tagFilter === 'none' ? !t.settings.tags.length : t.settings.tags.includes(tagFilter));
-    const list = q ? byTag.filter(t => t.key.includes(q) || tagsOf(t).some(g => norm(g.name).includes(q))) : byTag;
+    const found = q ? byTag.filter(t => t.key.includes(q) || tagsOf(t).some(g => norm(g.name).includes(q))) : byTag;
+    renderPills(found);
+    const list = view === 'list' && statusFilter ? found.filter(t => statusOf(t) === statusFilter) : found;
     const order = $('sortTasks').value;
     const due = t => {
       const stats = statistics(t.list);
@@ -607,6 +638,7 @@
       $('list').innerHTML = `<div class="empty"><b>🗓</b>Пока пусто.<br>Нажми «Записать» и добавь первое дело —<br>например, «помыла голову».</div>`;
       return;
     }
+    if (!list.length && statusFilter && found.length) { $('list').innerHTML = `<div class="empty">${{ due: 'Сейчас ничего не пора — всё в порядке.', soon: 'Ближайших дел нет.', ok: 'Нет дел «в порядке».' }[statusFilter]}</div>`; return; }
     if (!list.length) { $('list').innerHTML = q || tagFilter === '' ? `<div class="empty">Ничего не нашлось</div>` : `<div class="empty">С этим тегом пока нет дел.<br>Тег назначается в карточке дела.</div>`; return; }
     const asRings = view === 'list' && display === 'rings';
     if (!asRings) { $('list').innerHTML = `<ul class="glist">${list.map(t => `<li>${taskRow(t)}</li>`).join('')}</ul>`; return; }
@@ -675,14 +707,22 @@
       <span class="rmain"><span class="rtitle">${esc(t.name)}</span><span class="rsub${due ? ' due' : ''}">${esc(rowSub(t, info))}</span></span>
       <span class="rdays${due ? ' due' : ''}"><b${typeof num === 'string' ? ' class="word"' : ''}>${num}</b><span>${word}</span></span></button>`;
   }
-  function renderPills() {
+  // Лейблы «пора / скоро / в порядке» — ещё и фильтр. Считают дела с учётом выбранного тега и поиска.
+  let statusFilter = '';
+  const statusOf = t => { const st = ringInfo(t).state; return st === 'none' ? 'ok' : st; };
+  function renderPills(shown) {
     if (view !== 'list') { $('statusPills').innerHTML = ''; return; }
     const counts = { due: 0, soon: 0, ok: 0 };
-    for (const t of tasks()) if (!t.settings.archived) { const st = ringInfo(t).state; counts[st === 'none' ? 'ok' : st]++; }
-    if (!counts.due && !counts.soon && !counts.ok) { $('statusPills').innerHTML = ''; return; }
-    $('statusPills').innerHTML = (counts.due ? `<span class="pill due"><i></i>${counts.due} пора</span>` : '') +
-      (counts.soon ? `<span class="pill">${counts.soon} скоро</span>` : '') + (counts.ok ? `<span class="pill">${counts.ok} в порядке</span>` : '');
+    for (const t of shown) counts[statusOf(t)]++;
+    if (statusFilter && !counts[statusFilter]) statusFilter = '';
+    const pill = (key, text) => counts[key] ? `<button class="pill${key === 'due' ? ' due' : ''}${statusFilter === key ? ' on' : ''}" data-status="${key}" aria-pressed="${statusFilter === key}">${key === 'due' ? '<i></i>' : ''}${counts[key]} ${text}</button>` : '';
+    $('statusPills').innerHTML = pill('due', 'пора') + pill('soon', 'скоро') + pill('ok', 'в порядке');
   }
+  $('statusPills').addEventListener('click', e => {
+    const b = e.target.closest('[data-status]'); if (!b) return;
+    statusFilter = statusFilter === b.dataset.status ? '' : b.dataset.status;
+    renderList();
+  });
   // Переключатель «кольца ↔ список» запоминается между запусками.
   let display = 'rings';
   try { display = localStorage.getItem('kakdavno.display') === 'list' ? 'list' : 'rings'; } catch {}
@@ -1024,7 +1064,6 @@
   }
   // ---------- карточка дела: год по кругу и инфографика ----------
   const WD_SHORT = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-  const WD_IN = ['в воскресенье', 'в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу'];
   const MONTHS_GEN2 = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const monthIn = m => 'в ' + MONTHS_GEN2[m].slice(0, -1) + 'е';   // ноября → в ноябре
   const addDays = (iso, n) => { const d = fromISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
@@ -1062,32 +1101,9 @@
       </div>`;
   }
   function insightsHTML(t) {
-    const color = taskColor(t), { basis, fromInterval } = rhythmOf(t), dates = distinctDates(t), out = [];
-    // 1. Попадаешь в ритм?
-    if (!basis) out.push(`<section class="insight"><h3>Попадаешь в ритм?</h3><p>Для ритма пока мало данных — нужны отметки в три разных дня. Или задай интервал в настройках дела ниже.</p></section>`);
-    else {
-      const gaps = dates.slice(1).map((d, i) => dayNumber(d) - dayNumber(dates[i])).slice(-12);
-      if (gaps.length < 2) out.push(`<section class="insight"><h3>Попадаешь в ритм?</h3><p>Покажу, когда будет хотя бы три отметки в разные дни.</p></section>`);
-      else {
-        const limit = basis + Math.max(1, Math.round(basis * 0.15));
-        const late = gaps.filter(g => g > limit), onTime = gaps.length - late.length;
-        const avgLate = late.length ? Math.round(late.reduce((a, g) => a + g - basis, 0) / late.length) : 0;
-        out.push(`<section class="insight" style="--tc:${color}"><h3>Попадаешь в ритм?</h3>
-          <p><b>${onTime} из ${gaps.length}</b> последних раз — вовремя (перерыв до ${limit} ${daysWord(limit)}).${late.length ? ` Опаздываешь в среднем на ${avgLate} ${daysWord(avgLate)}.` : ''}</p>
-          <div class="hits" role="img" aria-label="${esc(gaps.map(g => `${g} ${daysWord(g)}${g > limit ? ', позже' : ''}`).join('; '))}">${gaps.map(g => `<i class="${g > limit ? 'late' : ''}"></i>`).join('')}</div>
-          <div class="legend"><span>${fmtDate(dates[dates.length - gaps.length - 1])}</span><span><span><i></i>вовремя</span>&nbsp;&nbsp;<span><i class="late"></i>позже</span></span><span>${fmtDate(dates[dates.length - 1])}</span></div></section>`);
-      }
-    }
-    // 2. Дни недели
-    if (dates.length >= 3) {
-      const counts = [0, 0, 0, 0, 0, 0, 0];
-      for (const d of dates) counts[fromISO(d).getDay()]++;
-      const max = Math.max(...counts), order = [1, 2, 3, 4, 5, 6, 0], best = order.filter(i => counts[i] === max);
-      const bestText = best.length > 2 ? 'нет любимого дня — по-разному' : `чаще всего — <b>${best.map(i => WD_IN[i]).join(' и ')}</b> (${max} из ${dates.length})`;
-      out.push(`<section class="insight" style="--tc:${color}"><h3>В какие дни недели</h3><p>${best.length > 2 ? 'Нет любимого дня — по-разному' : bestText[0].toUpperCase() + bestText.slice(1)}</p>
-        <div class="week" role="img" aria-label="${esc(order.map(i => `${WD_SHORT[i]} ${counts[i]}`).join(', '))}">${order.map(i => `<div class="${counts[i] === max && best.length <= 2 ? 'top' : ''}"><i style="height:${Math.max(4, Math.round(counts[i] / max * 72))}px"></i><span>${WD_SHORT[i][0].toUpperCase() + WD_SHORT[i][1]}</span></div>`).join('')}</div></section>`);
-    }
-    // 3. Дальше по ритму
+    const color = taskColor(t), { basis, fromInterval } = rhythmOf(t), out = [];
+    // Дальше по ритму
+    if (!basis && !t.settings.archived) out.push(`<section class="insight"><h3>Дальше по ритму</h3><p>Для ритма пока мало данных — нужны отметки в три разных дня. Или задай интервал в настройках дела ниже, тогда даты появятся сразу.</p></section>`);
     if (basis && !t.settings.archived) {
       const todayIso = toISO(today());
       let first = addDays(t.last.date, basis); if (first < todayIso) first = todayIso;
@@ -1096,15 +1112,6 @@
       out.push(`<section class="insight" style="--tc:${color}"><h3>Дальше по ритму</h3><p>Если держать ${fromInterval ? 'интервал' : 'ритм'} ${basis} ${daysWord(basis)}:</p>
         <div class="next">${next.map((iso, i) => `<span><b>${fmtDate(iso)}</b><small>${WD_SHORT[fromISO(iso).getDay()]}${i === 0 ? ' · ' + rel(iso) : ''}</small></span>`).join('')}</div>
         <button class="ics-btn" data-ics="${next.join(',')}">Добавить в Календарь iPhone</button></section>`);
-    }
-    // 4. Год к году
-    const year = today().getFullYear();
-    const thisYear = t.list.filter(e => e.date.startsWith(String(year))).length, lastYear = t.list.filter(e => e.date.startsWith(String(year - 1))).length;
-    if (lastYear) {
-      const diff = thisYear - lastYear, h = n => Math.max(6, Math.round(n / Math.max(thisYear, lastYear) * 48));
-      const text = diff > 0 ? `Уже на ${diff} ${plural(diff, 'раз', 'раза', 'раз')} больше, чем за весь ${year - 1}` : diff === 0 ? `Столько же, сколько за весь ${year - 1}` : `За весь ${year - 1} было ${lastYear} — год ещё не закончился`;
-      out.push(`<section class="insight yoy" style="--tc:${color}"><div><h3>Год к году</h3><p>${text}</p></div>
-        <div class="yoy-bars" role="img" aria-label="${year - 1} — ${lastYear}, ${year} — ${thisYear}"><div><i style="height:${h(lastYear)}px"></i>${year - 1}: ${lastYear}</div><div><i style="height:${h(thisYear)}px"></i>${year}: ${thisYear}</div></div></section>`);
     }
     return out.join('');
   }
@@ -1254,8 +1261,113 @@
   $('tabCal').addEventListener('click', () => setView('cal'));
   $('tabArchive').addEventListener('click', () => setView('archive'));
 
+  // ---------- календарь: год по кругу ----------
+  let calMode = 'month', yearView = today().getFullYear(), yearMonth = null;
+  const hiddenOrbits = new Set();
+  try { calMode = localStorage.getItem('kakdavno.calMode') === 'year' ? 'year' : 'month'; } catch {}
+  function setCalMode(m) {
+    calMode = m === 'year' ? 'year' : 'month';
+    try { localStorage.setItem('kakdavno.calMode', calMode); } catch {}
+    renderCal();
+  }
+  $('calModeMonth').addEventListener('click', () => setCalMode('month'));
+  $('calModeYear').addEventListener('click', () => setCalMode('year'));
+  // Орбиты: по одной на тег (до 4). Если тегов больше — первые 3 свои, остальные и дела без тега — на общей «Другое».
+  function orbitsFor(list) {
+    const used = tags.filter(g => list.some(t => t.settings.tags[0] === g.id));
+    const untagged = list.some(t => !tagById(t.settings.tags[0]));
+    const own = used.length + (untagged ? 1 : 0) > 4 ? used.slice(0, 3) : used;
+    const orbits = own.map(g => ({ id: g.id, name: g.name, color: g.color }));
+    if (own.length < used.length || untagged) orbits.push({ id: 'other', name: own.length || used.length ? 'Другое' : 'Все дела', color: '#7A8194' });
+    const orbitOf = t => own.some(g => g.id === t.settings.tags[0]) ? t.settings.tags[0] : 'other';
+    return { orbits, orbitOf };
+  }
+  function yearData(year) {
+    const all = tasks(), { orbits, orbitOf } = orbitsFor(all), byKey = new Map(all.map(t => [t.key, t]));
+    const marks = entries.filter(e => e.date.startsWith(year + '-')).map(e => {
+      const t = byKey.get(norm(e.name)); return { e, t, orbit: orbitOf(t) };
+    });
+    return { orbits, marks };
+  }
+  function renderYear() {
+    const now = today(), year = yearView, { orbits, marks } = yearData(year);
+    const firstYear = entries.reduce((m, e) => Math.min(m, Number(e.date.slice(0, 4))), now.getFullYear());
+    $('yearTitle').textContent = year;
+    $('prevY').disabled = year <= firstYear; $('nextY').disabled = year >= now.getFullYear();
+    const yearLen = (new Date(year + 1, 0, 1) - new Date(year, 0, 1)) / 86400000;
+    const angOf = iso => (dayNumber(iso) - dayNumber(`${year}-01-01`) + 0.5) / yearLen * 2 * Math.PI - Math.PI / 2;
+    const P = (a, r) => [170 + r * Math.cos(a), 170 + r * Math.sin(a)].map(v => v.toFixed(1));
+    const visible = orbits.filter(o => !hiddenOrbits.has(o.id));
+    const radius = new Map(visible.map((o, i) => [o.id, visible.length === 1 ? 102 : 74 + i * 56 / (visible.length - 1)]));
+    const monthStart = m => toISO(new Date(year, m, 1));
+    const monthA = m => [angOf(monthStart(m)) - Math.PI / yearLen, m === 11 ? angOf(`${year}-12-31`) + Math.PI / yearLen : angOf(monthStart(m + 1)) - Math.PI / yearLen];
+    let svg = '';
+    for (let m = 0; m < 12; m++) {
+      const [a0, a1] = monthA(m), [x0, y0] = P(a0, 146), [x1, y1] = P(a1, 146), [u0, v0] = P(a0, 54), [u1, v1] = P(a1, 54);
+      const n = marks.filter(k => Number(k.e.date.slice(5, 7)) === m + 1).length;
+      svg += `<path class="sector${yearMonth === m ? ' sel' : ''}" data-ymonth="${m}" tabindex="0" role="button" aria-pressed="${yearMonth === m}" aria-label="${esc(`${MONTH_NAMES[m]} ${year}: ${n} ${plural(n, 'отметка', 'отметки', 'отметок')}`)}" d="M${u0} ${v0} L${x0} ${y0} A146 146 0 0 1 ${x1} ${y1} L${u1} ${v1} A54 54 0 0 0 ${u0} ${v0}Z"/>`;
+    }
+    for (const r of radius.values()) svg += `<circle cx="170" cy="170" r="${r}" fill="none" stroke="#DADEE8" stroke-width="1.2" pointer-events="none"/>`;
+    for (let m = 0; m < 12; m++) {
+      const [x0, y0] = P(monthA(m)[0], 58), [x1, y1] = P(monthA(m)[0], 144);
+      svg += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#DADEE8" stroke-dasharray="2 4" pointer-events="none"/>`;
+      const [lx, ly] = P(angOf(toISO(new Date(year, m, 15))), 160), on = yearMonth === m;
+      svg += `<text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="middle" font-size="${on ? 14 : 12}" font-weight="${on ? 800 : 700}" fill="${on ? '#1E2230' : '#6A7086'}" pointer-events="none">${'ЯФМАМИИАСОНД'[m]}</text>`;
+    }
+    const color = new Map(orbits.map(o => [o.id, o.color]));
+    for (const k of marks) {
+      if (!radius.has(k.orbit)) continue;
+      const [x, y] = P(angOf(k.e.date), radius.get(k.orbit)), dim = yearMonth !== null && Number(k.e.date.slice(5, 7)) !== yearMonth + 1;
+      svg += `<circle cx="${x}" cy="${y}" r="5" fill="${color.get(k.orbit)}"${dim ? ' fill-opacity=".28"' : ''} pointer-events="none"/>`;
+    }
+    if (year === now.getFullYear()) { const [tx, ty] = P(angOf(toISO(now)), 146); svg += `<circle cx="${tx}" cy="${ty}" r="6" fill="#EEF0F5" stroke="#1E2230" stroke-width="2.2" pointer-events="none"/>`; }
+    const shown = marks.filter(k => radius.has(k.orbit) && (yearMonth === null || Number(k.e.date.slice(5, 7)) === yearMonth + 1)).length;
+    const sub = yearMonth === null ? `${plural(shown, 'отметка', 'отметки', 'отметок')} в ${year}` : monthIn(yearMonth);
+    svg += `<text x="170" y="${yearMonth === null ? 168 : 166}" text-anchor="middle" font-size="36" font-weight="800" fill="#1E2230" pointer-events="none">${shown}</text><text x="170" y="189" text-anchor="middle" font-size="13" font-weight="700" fill="#5A6178" pointer-events="none">${sub}</text>`;
+    $('yearDial').innerHTML = `<svg class="year-dial" viewBox="0 0 340 340" aria-label="${esc(`Год по кругу, ${year}. Каждая орбита — тег, каждая точка — отметка. Нажми на месяц, чтобы увидеть список.`)}">${svg}</svg>`;
+    $('yearLegend').innerHTML = orbits.length > 1 || hiddenOrbits.size ? orbits.map(o => {
+      const n = marks.filter(k => k.orbit === o.id).length;
+      return `<button data-orbit="${esc(o.id)}" style="--tc:${o.color}" aria-pressed="${!hiddenOrbits.has(o.id)}"><i></i>${esc(o.name)} <b>${n}</b></button>`;
+    }).join('') : '';
+    if (yearMonth === null) {
+      $('yearMonth').innerHTML = marks.length ? `<p class="year-hint">Нажми на месяц — покажу, что было.${orbits.length > 1 ? '<br>Нажми на тег — скрою или верну его орбиту.' : ''}</p>` : `<p class="year-hint">В ${year} году отметок нет.</p>`;
+      return;
+    }
+    const list = marks.filter(k => radius.has(k.orbit) && Number(k.e.date.slice(5, 7)) === yearMonth + 1)
+      .sort((a, b) => b.e.date.localeCompare(a.e.date) || a.e.name.localeCompare(b.e.name, 'ru'));
+    let prev = '';
+    const rows = list.map(k => {
+      const d = fromISO(k.e.date), label = k.e.date === prev ? '' : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${WD_SHORT[d.getDay()]}`;
+      prev = k.e.date;
+      return `<li><button data-key="${esc(norm(k.e.name))}"><span class="md">${label}</span><span class="mdot" style="background:${color.get(k.orbit)}"></span><span class="mname">${esc(k.t ? k.t.name : k.e.name)}</span></button></li>`;
+    }).join('');
+    $('yearMonth').innerHTML = `<section class="month-card"><header><h3>${MONTH_NAMES[yearMonth][0].toUpperCase() + MONTH_NAMES[yearMonth].slice(1)} ${year}</h3><button data-allyear>Весь год</button></header>
+      ${rows ? `<ul>${rows}</ul>` : '<p class="muted" style="padding:0 14px 12px">В этом месяце отметок нет.</p>'}</section>`;
+  }
+  const pickMonth = m => { yearMonth = yearMonth === m ? null : m; renderYear(); };
+  $('yearDial').addEventListener('click', e => { const sec = e.target.closest('[data-ymonth]'); if (sec) pickMonth(Number(sec.dataset.ymonth)); });
+  $('yearDial').addEventListener('keydown', e => {
+    const sec = e.target.closest && e.target.closest('[data-ymonth]');
+    if (sec && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickMonth(Number(sec.dataset.ymonth)); $('yearDial').querySelector(`[data-ymonth="${sec.dataset.ymonth}"]`).focus(); }
+  });
+  $('yearLegend').addEventListener('click', e => {
+    const b = e.target.closest('[data-orbit]'); if (!b) return;
+    if (hiddenOrbits.has(b.dataset.orbit)) hiddenOrbits.delete(b.dataset.orbit); else hiddenOrbits.add(b.dataset.orbit);
+    renderYear();
+  });
+  $('yearMonth').addEventListener('click', e => {
+    if (e.target.closest('[data-allyear]')) { yearMonth = null; renderYear(); return; }
+    const row = e.target.closest('[data-key]'); if (row && findTask(row.dataset.key)) openHistory(row.dataset.key);
+  });
+  $('prevY').addEventListener('click', () => { yearView--; yearMonth = null; renderYear(); });
+  $('nextY').addEventListener('click', () => { yearView++; yearMonth = null; renderYear(); });
+
   function renderCal() {
     if (view !== 'cal') return;
+    $('calModeMonth').classList.toggle('on', calMode === 'month'); $('calModeMonth').setAttribute('aria-pressed', String(calMode === 'month'));
+    $('calModeYear').classList.toggle('on', calMode === 'year'); $('calModeYear').setAttribute('aria-pressed', String(calMode === 'year'));
+    $('calMonthView').hidden = calMode !== 'month'; $('calYearView').hidden = calMode !== 'year';
+    if (calMode === 'year') { renderYear(); return; }
     const all = tasks().slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     const filterTag = calFilter.startsWith('tag:') ? calFilter.slice(4) : '';
     if (filterTag ? !tagById(filterTag) : calFilter && !all.some(t => t.key === calFilter)) calFilter = '';

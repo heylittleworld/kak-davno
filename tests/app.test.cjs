@@ -44,7 +44,7 @@ function app(initial = { entries: [] }, backend = null) {
   });
   const instrumented = source.replace(/\}\)\(\);\s*$/, `globalThis.api = {
     validateData, statistics, agoParts, ageColor, dayNumber, toISO, today,
-    tasks, openAdd, openHistory, setView, render, nextTime, close, ringInfo, setDisplay, icsFile,
+    tasks, openAdd, openHistory, setView, render, nextTime, close, ringInfo, setDisplay, icsFile, setCalMode, orbitsFor,
     state: () => ({ entries, taskSettings, tags, storageBlocked, mode, busy, cloudReady })
   }; })();`);
   vm.runInContext(instrumented, context);
@@ -532,10 +532,28 @@ test('карточка дела: круг года, плитки и блоки �
   const html = a.element('taskStats').innerHTML;
   assert.match(html, /Дальше по ритму/);
   assert.match(html, /data-ics="[0-9-]+,[0-9-]+,[0-9-]+"/);
-  assert.match(html, /Покажу, когда будет хотя бы три отметки/);
-  a.openHistory('холодильник');
-  assert.match(a.element('taskStats').innerHTML, /2 из 2<\/b> последних раз — вовремя/);
-  assert.match(a.element('taskStats').innerHTML, /В какие дни недели/);
+  assert.doesNotMatch(html, /Попадаешь в ритм|В какие дни недели|Год к году/);
+  a.openHistory('цветы');
+  assert.match(a.element('taskStats').innerHTML, /пока мало данных/);
+});
+
+test('лейблы «пора / скоро / в порядке» фильтруют дела, повторное нажатие снимает фильтр', () => {
+  const probe = app(); const a = app(ringsData(probe));
+  a.setView('list'); a.setDisplay('list');
+  const pills = a.element('statusPills');
+  assert.match(pills.innerHTML, /data-status="due"[^>]*>.*1 пора/);
+  const tap = key => pills.handlers.click({ target: { closest: () => ({ dataset: { status: key } }) } });
+  tap('due');
+  assert.match(a.element('list').innerHTML, /Холодильник/);
+  assert.doesNotMatch(a.element('list').innerHTML, /Ботокс|Цветы/);
+  assert.match(pills.innerHTML, /class="pill due on"/);
+  tap('ok');
+  assert.match(a.element('list').innerHTML, /Ботокс/);
+  assert.match(a.element('list').innerHTML, /Цветы/);
+  assert.doesNotMatch(a.element('list').innerHTML, /Холодильник/);
+  tap('ok');
+  assert.match(a.element('list').innerHTML, /Холодильник/);
+  assert.match(a.element('list').innerHTML, /Ботокс/);
 });
 
 test('файл для Календаря: событие на весь день на каждую дату', async () => {
@@ -545,4 +563,50 @@ test('файл для Календаря: событие на весь день 
   assert.equal(text.match(/BEGIN:VEVENT/g).length, 2);
   assert.match(text, /DTSTART;VALUE=DATE:20270104\r\nDTEND;VALUE=DATE:20270105/);
   assert.ok(text.includes('SUMMARY:Ботокс\\; лицо'));
+});
+
+// ---------- календарь: год по кругу ----------
+const yearSeed = () => ({ version: 2,
+  tags: [{ id: 'g1', name: 'Красота', color: '#C2416B' }, { id: 'g2', name: 'Уборка', color: '#2F6FB0' }],
+  taskSettings: { 'чистка лица': { archived: false, interval: null, tags: ['g1'] }, 'помыла полы': { archived: false, interval: null, tags: ['g2'] } },
+  entries: [entry('a', '2026-11-10', 'Чистка лица'), entry('b', '2026-11-21', 'Помыла полы'), entry('c', '2026-03-02', 'Чистка лица'),
+    entry('d', '2026-11-22', 'Полила цветы'), entry('e', '2025-07-01', 'Помыла полы')] });
+
+test('год по кругу: орбиты по тегам, дела без тега — на «Другое», счёт отметок за год', () => {
+  const a = app(yearSeed());
+  a.setView('cal'); a.setCalMode('year');
+  const html = a.element('yearDial').innerHTML;
+  assert.match(html, />4<\/text>/);               // 4 отметки в текущем году (2026), запись 2025 не считается
+  assert.match(html, /отметки в 2026/);
+  assert.equal((html.match(/r="5"/g) || []).length, 4);
+  const legend = a.element('yearLegend').innerHTML;
+  assert.match(legend, /Красота <b>2<\/b>/);
+  assert.match(legend, /Уборка <b>1<\/b>/);
+  assert.match(legend, /Другое <b>1<\/b>/);
+});
+
+test('год по кругу: выбор месяца показывает список, тег в легенде скрывает орбиту', () => {
+  const a = app(yearSeed());
+  a.setView('cal'); a.setCalMode('year');
+  a.element('yearDial').handlers.click({ target: { closest: () => ({ dataset: { ymonth: '10' } }) } });
+  const month = a.element('yearMonth').innerHTML;
+  assert.match(month, /Ноябрь 2026/);
+  assert.match(month, /22 ноя, вс.*Полила цветы/s);
+  assert.match(month, /Помыла полы/);
+  assert.doesNotMatch(month, /2 мар/);
+  assert.match(a.element('yearDial').innerHTML, /в ноябре/);
+  a.element('yearLegend').handlers.click({ target: { closest: () => ({ dataset: { orbit: 'g1' } }) } });
+  assert.doesNotMatch(a.element('yearMonth').innerHTML, /Чистка лица/);
+  assert.match(a.element('yearLegend').innerHTML, /data-orbit="g1"[^>]*aria-pressed="false"/);
+  a.element('yearMonth').handlers.click({ target: { closest: sel => sel === '[data-allyear]' ? {} : null } });
+  assert.match(a.element('yearMonth').innerHTML, /Нажми на месяц/);
+});
+
+test('год по кругу: больше четырёх тегов — первые три свои орбиты, остальные на «Другое»', () => {
+  const tagsList = ['А', 'Б', 'В', 'Г', 'Д'].map((n, i) => ({ id: 't' + i, name: n, color: '#123456' }));
+  const settings = {}, list = [];
+  tagsList.forEach((g, i) => { settings['дело ' + i] = { archived: false, interval: null, tags: [g.id] }; list.push(entry('x' + i, '2026-01-0' + (i + 1), 'Дело ' + i)); });
+  const a = app({ version: 2, tags: tagsList, taskSettings: settings, entries: list });
+  const { orbits } = a.orbitsFor(a.tasks());
+  assert.equal(orbits.map(o => o.name).join(','), 'А,Б,В,Другое');
 });
