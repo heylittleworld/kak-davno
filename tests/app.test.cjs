@@ -553,7 +553,33 @@ test('лейблы «пора / скоро / в порядке» фильтру�
   assert.doesNotMatch(a.element('list').innerHTML, /Холодильник/);
   tap('ok');
   assert.match(a.element('list').innerHTML, /Холодильник/);
+  assert.match(a.element('list').innerHTML, /Ботокс/);  tap('due');
+  assert.match(pills.innerHTML, /data-status="" aria-label="Сбросить фильтры и показать все дела \(3\)">✕ Сбросить</);
+  tap('');
   assert.match(a.element('list').innerHTML, /Ботокс/);
+  assert.match(a.element('list').innerHTML, /Цветы/);
+  assert.doesNotMatch(pills.innerHTML, /Сбросить/);
+  // «Сбросить» снимает и фильтр по тегу
+  a.element('tagFilter').handlers.click({ target: { closest: () => ({ dataset: { filter: 'g1' } }) } });
+  assert.doesNotMatch(a.element('list').innerHTML, /Холодильник/);
+  assert.match(pills.innerHTML, /Сбросить/);
+  tap('');
+  assert.match(a.element('list').innerHTML, /Холодильник/);
+  // повторное нажатие на тег тоже снимает фильтр
+  a.element('tagFilter').handlers.click({ target: { closest: () => ({ dataset: { filter: 'g1' } }) } });
+  a.element('tagFilter').handlers.click({ target: { closest: () => ({ dataset: { filter: 'g1' } }) } });
+  assert.match(a.element('list').innerHTML, /Холодильник/);
+});
+
+test('дело без ритма: кольцо приглушённым цветом тега, без тега — серое', () => {
+  const probe = app(); const data = ringsData(probe);
+  data.taskSettings['цветы'] = { archived: false, interval: null, tags: ['g1'] };
+  data.entries.push(entry('z1', ago(probe, 3), 'Пылесос'));
+  const a = app(data);
+  a.setView('list'); a.setDisplay('list');
+  const html = a.element('list').innerHTML;
+  assert.match(html, /data-key="цветы"[\s\S]*?stroke="#C2416B" stroke-opacity=".38"/);
+  assert.match(html, /data-key="пылесос"[\s\S]*?stroke="#C9CEDA"/);
 });
 
 test('файл для Календаря: событие на весь день на каждую дату', async () => {
