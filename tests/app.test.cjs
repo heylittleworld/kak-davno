@@ -8,11 +8,11 @@ const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function app(initial = { entries: [] }, backend = null) {
+function app(initial = { entries: [] }, backend = null, presets = {}) {
   const nodes = new Map(), alerts = [], downloads = [];
   let stored = typeof initial === 'string' ? initial : JSON.stringify(initial);
   let failWrite = false, nextPrompt = null, confirmed = true;
-  const extraStorage = new Map(), session = new Map();
+  const extraStorage = new Map(Object.entries(presets)), session = new Map();
   const document = {
     body: { children: [], style: {}, classList: { add() {}, remove() {} }, append() {} }, activeElement: null,
     createElement: () => ({ click() {}, remove() {} }),
@@ -38,7 +38,7 @@ function app(initial = { entries: [] }, backend = null) {
     URL: { createObjectURL: file => { downloads.push(file); return 'blob:test'; }, revokeObjectURL() {} },
     ...(backend ? { KakDavnoCloud: { Client: class { constructor() { return backend; } }, decode: require('../cloud.js').decode } } : {}),
     sessionStorage: { getItem: key => session.get(key) || null, setItem: (key, value) => session.set(key, value) },
-    localStorage: { getItem: key => key === 'kakdavno.v1' ? stored : extraStorage.get(key) || null, setItem: (key, value) => { if (failWrite) throw Error('Quota exceeded'); if (key === 'kakdavno.v1') stored = value; else extraStorage.set(key, value); } },
+    localStorage: { getItem: key => key === 'kakdavno.v1' ? stored : extraStorage.get(key) || null, setItem: (key, value) => { if (failWrite) throw Error('Quota exceeded'); if (key === 'kakdavno.v1') stored = value; else extraStorage.set(key, value); }, removeItem: key => extraStorage.delete(key) },
     alert: message => alerts.push(message), confirm: () => confirmed, prompt: () => nextPrompt,
     setTimeout: () => 1, clearTimeout() {},
   });
@@ -53,6 +53,7 @@ function app(initial = { entries: [] }, backend = null) {
     scroll: y => { context.scrollY = y; }, scrollY: () => context.scrollY,
     bodyStyle: document.body.style,
     stored: () => stored,
+    storage: key => extraStorage.get(key),
     failWrites: () => { failWrite = true; },
     prompt: value => { nextPrompt = value; },
     confirm: value => { confirmed = value; },
@@ -660,4 +661,45 @@ test('переключатель «Мой / Точный» меняет круг
   a.element('scaleExact').handlers.click();
   assert.match(a.element('yearDial').innerHTML, /Год по кругу/);
   assert.doesNotMatch(a.element('yearDial').innerHTML, />Сентябрь</);
+});
+
+// ---------- облако: мгновенный запуск из сохранённой копии ----------
+test('облако: при запуске сразу видны прошлые дела, свежие подтягиваются; выход удаляет копию', async () => {
+  const server = backend();
+  const first = app({ entries: [] }, server);
+  await first.login();
+  first.openAdd('2024-01-02', 'Облачное дело'); await first.click('saveBtn');
+  const cache = first.storage('kakdavno.cloudCache');
+  assert.ok(cache && cache.includes('Облачное дело'));
+
+  // второй запуск: сессия есть, но ответ облака ещё не пришёл
+  let release; const gate = new Promise(r => { release = r; });
+  server.restoreSession = () => true;
+  const realLoad = server.load; server.load = async () => { await gate; return realLoad(); };
+  const second = app({ entries: [] }, server, { 'kakdavno.mode': 'cloud', 'kakdavno.cloudCache': cache });
+  assert.equal(second.state().entries.length, 1);          // копия показана сразу
+  assert.equal(second.state().cloudReady, false);          // но менять её пока нельзя
+  assert.match(second.element('storageStatus').textContent, /обновляю/);
+  release(); await new Promise(r => setImmediate(r));
+  assert.equal(second.state().cloudReady, true);
+  assert.equal(second.state().entries.length, 1);
+
+  await second.click('localModeBtn');
+  assert.equal(second.storage('kakdavno.cloudCache'), undefined);
+});
+
+test('облако: без связи остаётся сохранённая копия, без копии — «Загружаю», а не «Пока пусто»', async () => {
+  const server = backend(); server.restoreSession = () => true; server.fail = true;
+  const cache = JSON.stringify({ savedAt: 1, data: { version: 2, entries: [entry('c1', '2024-01-01', 'Из копии')], taskSettings: {}, tags: [] } });
+  const a = app({ entries: [] }, server, { 'kakdavno.mode': 'cloud', 'kakdavno.cloudCache': cache });
+  await new Promise(r => setImmediate(r));
+  assert.equal(a.state().entries.length, 1);
+  assert.match(a.element('storageStatus').textContent, /нет связи/);
+
+  let release; const gate = new Promise(r => { release = r; });
+  const slow = backend(); slow.restoreSession = () => true; slow.load = async () => { await gate; throw Error('Сеть недоступна'); };
+  const b = app({ entries: [] }, slow, { 'kakdavno.mode': 'cloud' });
+  assert.match(b.element('list').innerHTML, /Загружаю дела из облака/);
+  release(); await new Promise(r => setImmediate(r));
+  assert.match(b.element('list').innerHTML, /Облачная история не загружена/);
 });

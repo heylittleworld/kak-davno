@@ -508,6 +508,20 @@
   let entries = [], taskSettings = Object.create(null), tags = [], storageBlocked = false, persisted;
   const cloud = globalThis.KakDavnoCloud ? new KakDavnoCloud.Client(globalThis.KAK_DAVNO_SUPABASE) : null;
   let mode = 'local', busy = false, cloudReady = false, cloudRevision = 0, cloudImports = [], cloudMessage = '', cloudTagsSupported = true;
+  // Копия последней облачной истории на телефоне: показывается сразу при запуске, пока свежие данные загружаются.
+  // Хранится отдельно от локального режима и удаляется при выходе из облака. Изменять её нельзя — только смотреть.
+  const CLOUD_CACHE = 'kakdavno.cloudCache';
+  let showingCache = false, loadingCloud = false;
+  function saveCloudCache() { try { localStorage.setItem(CLOUD_CACHE, JSON.stringify({ savedAt: Date.now(), data: JSON.parse(snapshot()) })); } catch {} }
+  function loadCloudCache() {
+    try {
+      const raw = localStorage.getItem(CLOUD_CACHE); if (!raw) return false;
+      const data = validateData(JSON.parse(raw).data);
+      entries = data.entries; taskSettings = data.taskSettings; tags = data.tags; persisted = snapshot();
+      return true;
+    } catch { return false; }
+  }
+  function dropCloudCache() { try { localStorage.removeItem(CLOUD_CACHE); } catch {} }
   // Сначала сохраняем, затем подтверждаем действие. При ошибке возвращаем данные в памяти.
   const snapshot = () => JSON.stringify({ version: 2, entries, taskSettings, tags });
   const restore = json => {
@@ -522,7 +536,7 @@
       status('Сохраняем…');
       busy = true; updateStorageUI();
       if (mode === 'cloud') {
-        if (!cloudReady) throw new Error('Сначала нажми «Загрузить из облака».');
+        if (!cloudReady) throw new Error(showingCache ? 'Сейчас показана сохранённая копия — сначала дождись загрузки из облака (или нажми «Загрузить из облака»).' : 'Сначала нажми «Загрузить из облака».');
         if (!cloudTagsSupported && usesTags()) throw new Error(TAGS_MIGRATION_MESSAGE);
         const result = await cloud.save(JSON.parse(snapshot()), cloudRevision, importId);
         applyCloud(result);
@@ -680,6 +694,11 @@
     list.sort((a, b) => (order === 'name' ? 0 : order === 'next' ? due(a) - due(b) : a.last.date.localeCompare(b.last.date)) || a.name.localeCompare(b.name, 'ru'));
     if (!all.length) {
       if (view === 'archive') { $('list').innerHTML = '<div class="empty">В архиве пока нет дел.<br>Перенеси сюда неактуальное дело из его истории.</div>'; return; }
+      if (mode === 'cloud' && !cloudReady) {
+        $('list').innerHTML = loadingCloud ? '<div class="empty" role="status">Загружаю дела из облака…</div>'
+          : '<div class="empty">Облачная история не загружена.<br>Открой ⚙︎ и войди или нажми «Загрузить из облака».</div>';
+        return;
+      }
       $('list').innerHTML = `<div class="empty"><b>🗓</b>Пока пусто.<br>Нажми «Записать» и добавь первое дело —<br>например, «помыла голову».</div>`;
       return;
     }
@@ -1543,8 +1562,9 @@
 
   // ---------- резервная копия ----------
   function updateStorageUI() {
-    $('storageStatus').textContent = busy ? 'Подожди · выполняется запрос…' : mode === 'local'
-      ? 'На этом устройстве · локальный режим' : cloudReady ? 'Облако · данные загружены' : 'Облако · требуется вход или загрузка данных';
+    $('storageStatus').textContent = loadingCloud ? 'Облако · обновляю данные…' : busy ? 'Подожди · выполняется запрос…' : mode === 'local'
+      ? 'На этом устройстве · локальный режим' : cloudReady ? 'Облако · данные загружены'
+      : showingCache ? 'Облако · нет связи, показана сохранённая копия' : 'Облако · требуется вход или загрузка данных';
     $('cloudNotice').textContent = busy ? 'Подожди, выполняется запрос…' : cloudMessage || (!cloud?.configured
       ? 'Облако ещё не настроено. Следуй инструкции SUPABASE.md. Локальный режим работает как прежде.'
       : mode === 'local' ? 'Вход откроет отдельную облачную историю. Локальные записи останутся на устройстве. Для облачных изменений нужен интернет.'
@@ -1570,6 +1590,7 @@
     cloudTagsSupported = Array.isArray(result.tag_defs);
     cloudRevision = result.revision; cloudImports = result.imports;
     storageBlocked = false; cloudReady = true; persisted = snapshot();
+    showingCache = false; saveCloudCache();
   }
   function enterCloud() {
     mode = 'cloud'; rememberMode(); clearUndo();
@@ -1589,10 +1610,10 @@
   }
   async function reloadCloud() {
     if (busy || mode !== 'cloud') return;
-    busy = true; cloudReady = false; clearUndo(); updateStorageUI();
+    busy = true; loadingCloud = true; cloudReady = false; clearUndo(); updateStorageUI(); renderList();
     try { applyCloud(await cloud.load()); cloudMessage = 'Данные загружены из облака.'; }
-    catch (error) { cloudMessage = error.message; }
-    finally { busy = false; render(); }
+    catch (error) { cloudMessage = showingCache ? `Нет связи с облаком — показаны данные, сохранённые на телефоне при прошлой загрузке. Менять их пока нельзя. (${error.message})` : error.message; }
+    finally { busy = false; loadingCloud = false; render(); }
   }
   $('storageStatus').addEventListener('click', () => { if (!busy) { renderTagManager(); open('setSheet'); } });
   $('loginForm').addEventListener('submit', async e => {
@@ -1613,6 +1634,7 @@
   $('localModeBtn').addEventListener('click', async () => {
     if (busy) return;
     busy = true; updateStorageUI(); cloudMessage = '';
+    dropCloudCache(); showingCache = false;
     try { await cloud.signOut(); }
     catch { cloudMessage = 'Сессия удалена с этого устройства. Выход на сервере не подтверждён из-за ошибки связи.'; }
     finally { enterLocal(); busy = false; render(); if (openSheet === $('setSheet')) $('emailInput').focus(); }
@@ -1762,7 +1784,9 @@
     let preferred = 'local'; try { preferred = localStorage.getItem('kakdavno.mode') || 'local'; } catch {}
     const signedIn = cloud.restoreSession();
     if (preferred === 'cloud' || signedIn) {
-      enterCloud(); render();
+      enterCloud();
+      if (signedIn) showingCache = loadCloudCache();
+      render();
       if (signedIn) await reloadCloud();
       else { cloudMessage = 'Войди снова, чтобы загрузить облачную историю.'; updateStorageUI(); }
     }
