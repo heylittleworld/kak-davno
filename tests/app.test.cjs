@@ -521,7 +521,7 @@ test('главный экран: кольца по полкам тегов, пе
   assert.match(a.element('list').innerHTML, /class="glist"/);
   assert.match(a.element('list').innerHTML, /Красота · через 38 дней/);
   assert.match(a.element('list').innerHTML, /Пора · обычно раз в 30 дн\./);
-  assert.match(a.element('list').innerHTML, /<b>52<\/b><span>дня<\/span>/);
+  assert.match(a.element('list').innerHTML, /<b>52<\/b><span>дня назад<\/span>/);
 });
 
 test('карточка дела: круг года, плитки и блоки инфографики', () => {
