@@ -757,3 +757,19 @@ test('комментарий: проверка данных и показ в с�
   b.element('yearDial').handlers.click({ target: { closest: () => ({ dataset: { ymonth: '10' } }) } });
   assert.match(b.element('yearMonth').innerHTML, /Заправка<span class="mnote">50 л<\/span>/);
 });
+
+test('комментарий в карточке не переезжает в другие дела, черновик у каждого дела свой', async () => {
+  const a = app({ version: 2, entries: [entry('a1', '2026-11-01', 'Заправка'), entry('b1', '2026-11-02', 'Чистка лица')] });
+  a.openHistory('заправка');
+  a.element('taskNoteInput').value = '20 л'; a.element('taskNoteInput').handlers.input();
+  a.openHistory('чистка лица');
+  assert.equal(a.element('taskNoteInput').value, '');
+  a.openHistory('заправка');
+  assert.equal(a.element('taskNoteInput').value, '20 л');
+  a.element('taskDateInput').value = '2026-11-20';
+  await a.click('markTaskBtn');
+  a.openHistory('заправка');
+  assert.equal(a.element('taskNoteInput').value, '');
+  const withNotes = a.state().entries.filter(e => e.note).map(e => `${e.name}:${e.note}`).join();
+  assert.equal(withNotes, 'Заправка:20 л');
+});

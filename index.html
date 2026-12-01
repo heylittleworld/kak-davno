@@ -1099,9 +1099,14 @@
     $('taskDateHint').textContent = marked ? (date === toISO(today()) ? '✓ Отмечено сегодня' : `✓ Отмечено за ${fmtDate(date)}`) : date === toISO(today()) ? 'Сегодня · можно выбрать другую дату в календаре' : 'Выбери дату выполнения в календаре';
   }
   let histMonth;
+  // Черновик комментария хранится отдельно для каждого дела: поле одно на все карточки,
+  // поэтому при открытии другого дела в нём должен быть его собственный черновик (обычно пусто).
+  const noteDrafts = new Map();
+  $('taskNoteInput').addEventListener('input', () => { if (histKey) noteDrafts.set(histKey, $('taskNoteInput').value); });
   function openHistory(key) {
     histMonth = new Date(today().getFullYear(), today().getMonth(), 1);
     histKey = key;
+    $('taskNoteInput').value = noteDrafts.get(key) || '';
     $('taskSettingsPanel').open = false;
     $('taskSaveStatus').textContent = '';
     $('taskDateInput').value = toISO(today());
@@ -1139,7 +1144,7 @@
     const note = noteOf('taskNoteInput');
     const entry = { id: uid(), name: t.name, date, created: Date.now(), ...(note ? { note } : {}) };
     entries.push(entry); if (!(await save())) return;
-    $('taskNoteInput').value = '';
+    $('taskNoteInput').value = ''; noteDrafts.delete(t.key);
     render(); fillHistory();
     toast(`«${t.name}» — отмечено за ${fmtDate(date)}`, async () => {
       if (busy) return;
