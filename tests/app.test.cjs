@@ -720,3 +720,40 @@ test('«＋» у полки тега: запись сразу с этим тег
   await a.element('list').handlers.click({ target: { closest: sel => sel === '[data-shelf-tag]' ? { dataset: { shelfTag: '' } } : null } });
   assert.equal(a.element('addTitle').textContent, 'Что сделала?');
 });
+
+// ---------- комментарии к отметкам ----------
+test('комментарий к отметке: из карточки и из «＋», виден в истории, правится и не мешает общей истории', async () => {
+  const a = app({ version: 2, entries: [entry('z1', '2026-11-01', 'Заправка')] });
+  a.openHistory('заправка');
+  a.element('taskDateInput').value = '2026-11-20';
+  a.element('taskNoteInput').value = '  20 л ';
+  await a.click('markTaskBtn');
+  assert.equal(a.element('taskNoteInput').value, '');
+  a.openAdd('2026-11-28', 'заправка');
+  a.element('noteInput').value = '50 л';
+  await a.click('saveBtn');
+  const notes = a.state().entries.filter(e => e.name === 'Заправка').map(e => e.note || '').sort().join('|');
+  assert.equal(notes, '|20 л|50 л');
+  assert.equal(a.tasks().length, 1);                                   // одна общая история
+  a.openHistory('заправка');
+  assert.match(a.element('histList').innerHTML, /class="entry-note">50 л</);
+  assert.match(a.element('histList').innerHTML, /class="entry-note">20 л</);
+  assert.match(JSON.parse(a.stored()).entries.map(e => e.note || '').join(','), /50 л/);
+  // правка комментария через «Изменить»
+  const id = a.state().entries.find(e => e.note === '20 л').id;
+  await a.element('histList').handlers.click({ target: { closest: sel => sel === '[data-edit]' ? { dataset: { edit: id } } : null } });
+  assert.equal(a.element('noteInput').value, '20 л');
+  a.element('noteInput').value = '';
+  await a.click('saveBtn');
+  assert.equal(a.state().entries.find(e => e.id === id).note, undefined);
+});
+
+test('комментарий: проверка данных и показ в списке месяца', () => {
+  const a = app();
+  assert.throws(() => a.validateData({ entries: [{ name: 'Дело', date: '2024-01-01', note: 'x'.repeat(501) }] }));
+  assert.equal(a.validateData({ entries: [{ name: 'Дело', date: '2024-01-01', note: '   ' }] }).entries[0].note, undefined);
+  const b = app({ version: 2, entries: [entry('m1', '2026-11-10', 'Заправка'), { ...entry('m2', '2026-11-20', 'Заправка'), note: '50 л' }] });
+  b.setView('cal'); b.setCalMode('year');
+  b.element('yearDial').handlers.click({ target: { closest: () => ({ dataset: { ymonth: '10' } }) } });
+  assert.match(b.element('yearMonth').innerHTML, /Заправка<span class="mnote">50 л<\/span>/);
+});

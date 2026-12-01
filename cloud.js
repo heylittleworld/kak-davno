@@ -17,7 +17,7 @@
     return {
       tag_defs: Array.isArray(data.tags) ? data.tags : [],
       tasks: [...grouped.values()],
-      entries: data.entries.map(e => ({ id: e.id, task_id: grouped.get(normalize(e.name)).id, date: e.date, created: e.created })),
+      entries: data.entries.map(e => ({ id: e.id, task_id: grouped.get(normalize(e.name)).id, date: e.date, created: e.created, note: e.note || null })),
     };
   }
   function decode(data) {
@@ -26,13 +26,15 @@
     const taskSettings = Object.create(null);
     // tag_defs отсутствует, пока в Supabase не выполнена миграция migration-tags.sql.
     const tagsSupported = Array.isArray(data.tag_defs);
+    // notes_supported появляется после миграции migration-notes.sql.
+    const notesSupported = data.notes_supported === true;
     for (const t of data.tasks) taskSettings[normalize(t.name)] = { id: t.id, interval: t.interval_days, archived: t.archived, tags: Array.isArray(t.tags) ? t.tags : [] };
     return {
-      version: 2, taskSettings, tags: tagsSupported ? data.tag_defs : [], tagsSupported,
+      version: 2, taskSettings, tags: tagsSupported ? data.tag_defs : [], tagsSupported, notesSupported,
       entries: data.entries.map(e => {
         const task = byId.get(e.task_id);
         if (!task) throw new CloudError('Не найдена связь записи с делом.', 'DATA');
-        return { id: e.id, name: task.name, date: e.date, created: e.created };
+        return { id: e.id, name: task.name, date: e.date, created: e.created, ...(typeof e.note === 'string' && e.note.trim() ? { note: e.note } : {}) };
       }),
     };
   }

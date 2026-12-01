@@ -138,3 +138,16 @@ test('потеря сети при обновлении не стирает вх
   offline = false; await c.load();
   assert.equal(c.signedIn, true);
 });
+
+test('комментарии к отметкам проходят через облако, без миграции — признак «не поддерживается»', () => {
+  const data = { taskSettings: {}, tags: [], entries: [{ id: 'e1', name: 'Заправка', date: '2026-11-20', created: 1, note: '20 л' }, { id: 'e2', name: 'Заправка', date: '2026-11-28', created: 2 }] };
+  const encoded = encode(data);
+  assert.equal(encoded.entries[0].note, '20 л');
+  assert.equal(encoded.entries[1].note, null);
+  const back = decode({ revision: 1, imports: [], tag_defs: [], notes_supported: true, tasks: encoded.tasks, entries: encoded.entries });
+  assert.equal(back.notesSupported, true);
+  assert.equal(back.entries[0].note, '20 л');
+  assert.equal('note' in back.entries[1], false);
+  const old = decode({ revision: 1, imports: [], tag_defs: [], tasks: encoded.tasks, entries: encoded.entries.map(({ note, ...e }) => e) });
+  assert.equal(old.notesSupported, false);
+});
