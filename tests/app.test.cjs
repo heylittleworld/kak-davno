@@ -703,3 +703,20 @@ test('облако: без связи остаётся сохранённая к
   release(); await new Promise(r => setImmediate(r));
   assert.match(b.element('list').innerHTML, /Облачная история не загружена/);
 });
+
+test('«＋» у полки тега: запись сразу с этим тегом, в подсказках сначала дела этого тега', async () => {
+  const probe = app(); const a = app(ringsData(probe));
+  a.setView('list'); a.setDisplay('rings');
+  assert.match(a.element('list').innerHTML, /data-shelf-tag="g1"/);
+  assert.match(a.element('list').innerHTML, /data-shelf-tag=""/);
+  await a.element('list').handlers.click({ target: { closest: sel => sel === '[data-shelf-tag]' ? { dataset: { shelfTag: 'g1' } } : null } });
+  assert.equal(a.element('addTitle').textContent, 'Что сделала · Красота');
+  assert.match(a.element('suggest').innerHTML, /^<button class="chip" data-name="Ботокс">/);
+  a.element('nameInput').value = 'Маникюр';
+  a.element('nameInput').handlers.input();
+  await a.click('saveBtn');
+  assert.equal(a.tasks().find(t => t.key === 'маникюр').settings.tags.join(), 'g1');
+  // с полки «Без тега» — без тега и с обычным заголовком
+  await a.element('list').handlers.click({ target: { closest: sel => sel === '[data-shelf-tag]' ? { dataset: { shelfTag: '' } } : null } });
+  assert.equal(a.element('addTitle').textContent, 'Что сделала?');
+});

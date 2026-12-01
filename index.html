@@ -44,6 +44,9 @@
     padding: 18px 20px 6px; max-width: 640px; margin: 0 auto; }
   h1 { font-size: 34px; font-weight: 800; margin: 0; letter-spacing: -0.8px; }
   .hdr-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  /* Шапка с «＋» всегда видна при прокрутке */
+  body > header { position: sticky; top: 0; z-index: 4; background: rgba(238,240,245,.94);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding-top: 10px; padding-bottom: 8px; }
   .round-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--ink); }
   .round-btn.dark { background: var(--ink); color: #fff; }
   .round-btn svg { width: 20px; height: 20px; }
@@ -235,7 +238,11 @@
   .shelf:first-child { margin-top: 6px; }
   .shelf-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
   .shelf-head h2 { margin: 0; font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+  .shelf-head { align-items: center; }
+  .shelf-head h2 { flex: 1; min-width: 0; }
   .shelf-head span { font-size: 14px; font-weight: 600; color: var(--muted); flex-shrink: 0; margin-left: 8px; }
+  .shelf-add { width: 36px; height: 36px; margin-left: 10px; border-radius: 50%; background: var(--card); color: var(--ink); display: grid; place-items: center; flex-shrink: 0; }
+  .shelf-add svg { width: 18px; height: 18px; }
   .shelf-row { display: flex; gap: 10px; overflow-x: auto; padding: 10px 16px 4px; margin: 0 -16px;
     scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .shelf-row::-webkit-scrollbar { display: none; }
@@ -257,6 +264,12 @@
   .rdays.due b { color: var(--due-ink); }
   .rdays span { font-size: 12px; font-weight: 600; color: var(--muted); }
   /* карточка дела */
+  #markTaskControls { position: sticky; top: -10px; z-index: 3; background: var(--bg); margin: 0 -18px; padding: 10px 18px 6px;
+    border-bottom: 1px solid transparent; }
+  .mark-row { display: flex; gap: 8px; align-items: stretch; }
+  .mark-row .field { width: 46%; flex-shrink: 0; min-width: 0; padding: 0 10px; height: 50px; font-size: 16px; }
+  .mark-row .primary { flex: 1; margin: 0; min-height: 50px; padding: 0 10px; font-size: 16px; }
+  #markTaskControls .hint { margin-top: 6px; min-height: 0; }
   #taskDial { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 12px;
     background: var(--card); border-radius: var(--radius); padding: 10px 12px 10px 8px; }
   .dial { display: block; width: 150px; height: 150px; }
@@ -435,10 +448,11 @@
 <div class="sheet" id="histSheet">
   <h2 id="histTitle"></h2>
   <div id="markTaskControls">
-    <label for="taskDateInput">Когда</label>
-    <input class="field" id="taskDateInput" type="date">
+    <div class="mark-row">
+      <input class="field" id="taskDateInput" type="date" aria-label="Когда сделала">
+      <button class="primary" id="markTaskBtn">Отметить это дело</button>
+    </div>
     <div class="hint" id="taskDateHint"></div>
-    <button class="primary" id="markTaskBtn">Отметить это дело</button>
   </div>
   <p class="save-status" id="taskSaveStatus" role="status"></p>
   <div id="taskDial"></div>
@@ -709,11 +723,11 @@
     // Кольца: полки по тегам. Без тегов или с фильтром по тегу — одна полка сеткой.
     const shelves = [];
     if (tags.length && tagFilter === '' && !q) {
-      for (const g of tags) { const items = list.filter(t => t.settings.tags.includes(g.id)); if (items.length) shelves.push({ title: g.name, items }); }
-      const rest = list.filter(t => !t.settings.tags.length); if (rest.length) shelves.push({ title: 'Без тега', items: rest });
+      for (const g of tags) { const items = list.filter(t => t.settings.tags.includes(g.id)); if (items.length) shelves.push({ title: g.name, tag: g.id, items }); }
+      const rest = list.filter(t => !t.settings.tags.length); if (rest.length) shelves.push({ title: 'Без тега', tag: '', items: rest });
     } else shelves.push({ title: '', items: list });
     const single = shelves.length === 1;
-    $('list').innerHTML = shelves.map(sh => `<section class="shelf">${sh.title ? `<div class="shelf-head"><h2>${esc(sh.title)}</h2><span>${sh.items.length} ${plural(sh.items.length, 'дело', 'дела', 'дел')}</span></div>` : ''}<div class="shelf-row${single ? ' wrap' : ''}">${sh.items.map(ringCard).join('')}</div></section>`).join('');
+    $('list').innerHTML = shelves.map(sh => `<section class="shelf">${sh.title ? `<div class="shelf-head"><h2>${esc(sh.title)}</h2><span>${sh.items.length} ${plural(sh.items.length, 'дело', 'дела', 'дел')}</span><button class="shelf-add" data-shelf-tag="${esc(sh.tag || '')}" aria-label="${esc(`Записать дело в «${sh.title}»`)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>` : ''}<div class="shelf-row${single ? ' wrap' : ''}">${sh.items.map(ringCard).join('')}</div></section>`).join('');
   }
 
   // ---------- кольца ----------
@@ -810,6 +824,8 @@
   $('viewToggle').addEventListener('click', () => setDisplay(display === 'rings' ? 'list' : 'rings'));
 
   $('list').addEventListener('click', async e => { if (busy) return;
+    const add = e.target.closest('[data-shelf-tag]');
+    if (add) { openAdd(toISO(today()), '', add.dataset.shelfTag); return; }
     const card = e.target.closest('[data-key]'); if (!card) return;
     const t = findTask(card.dataset.key); if (!t) return;
     openHistory(t.key);
@@ -975,7 +991,8 @@
   }
   function refreshSuggest() {
     const v = norm($('nameInput').value);
-    const all = tasks().slice().sort((a, b) => b.last.date.localeCompare(a.last.date));
+    const inCtx = t => addContextTag && t.settings.tags.includes(addContextTag) ? 0 : 1;
+    const all = tasks().slice().sort((a, b) => inCtx(a) - inCtx(b) || b.last.date.localeCompare(a.last.date));
     const match = all.filter(t => !v || t.key.includes(v)).slice(0, 8);
     $('suggest').innerHTML = match.filter(t => t.key !== v).map(t => `<button class="chip" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('');
     const exact = all.find(t => t.key === v);
@@ -1008,11 +1025,14 @@
     renderAddTags();
   });
   let editingId = null;
-  function openAdd(iso, name = '') {
-    editingId = null; $('addTitle').textContent = 'Что сделала?'; $('nameInput').disabled = false;
-    // Если открыт фильтр по тегу, новое дело сразу получает этот тег.
-    const activeTag = view === 'cal' && calFilter.startsWith('tag:') ? calFilter.slice(4) : view !== 'cal' && tagById(tagFilter) ? tagFilter : '';
-    addTagSel = new Set(activeTag ? [activeTag] : []);
+  // Тег, из которого открыта запись (полка или фильтр): новое дело получает его, подсказки — сначала его дела.
+  let addContextTag = '';
+  function openAdd(iso, name = '', tagId) {
+    editingId = null; $('nameInput').disabled = false;
+    const activeTag = tagId !== undefined ? tagId : view === 'cal' && calFilter.startsWith('tag:') ? calFilter.slice(4) : view !== 'cal' && tagById(tagFilter) ? tagFilter : '';
+    addContextTag = tagById(activeTag) ? activeTag : '';
+    $('addTitle').textContent = addContextTag ? `Что сделала · ${tagById(addContextTag).name}` : 'Что сделала?';
+    addTagSel = new Set(addContextTag ? [addContextTag] : []);
     $('dateInput').max = toISO(today());
     $('nameInput').value = name; setDate(iso); refreshSuggest(); open('addSheet');
     if (!name) setTimeout(() => { if (openSheet === $('addSheet')) $('nameInput').focus(); }, 250);
