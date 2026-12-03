@@ -756,7 +756,8 @@
     if (!basis || t.settings.archived) return { d, state: 'none', basis: null };
     const left = basis - d;
     const state = left <= 0 ? 'due' : left <= Math.max(1, Math.round(basis * 0.2)) ? 'soon' : 'ok';
-    return { d, basis, left, fromInterval, state, frac: Math.max(0, Math.min(1, left / basis)) };
+    // Тёмная часть кольца (по часовой стрелке от 12) — сколько прошло, светлая — сколько осталось до срока.
+    return { d, basis, left, fromInterval, state, frac: Math.max(0, Math.min(1, d / basis)) };
   }
   const taskColor = t => tagsOf(t)[0]?.color || '#2F6FB0';
   // Цвет «пустого» кольца (ритм неизвестен): приглушённый цвет тега, без тега — серый.
@@ -771,7 +772,7 @@
     const big = size === 'big', S = big ? 84 : 40, r = big ? 34 : 15, w = big ? 9 : 6, c = 2 * Math.PI * r, m = S / 2;
     let body;
     if (info.state === 'none') body = `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${info.idle || '#C9CEDA'}"${info.idle ? ' stroke-opacity=".38"' : ''} stroke-width="${w}"/>`;
-    else if (info.state === 'due') body = `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#D9622B" stroke-opacity=".22" stroke-width="${w}"/><circle cx="${m}" cy="${m - r}" r="${big ? 6 : 4}" fill="#D9622B"/>`;
+    else if (info.state === 'due') body = `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#D9622B" stroke-width="${w}"/>`;
     else body = `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${color}" stroke-opacity=".2" stroke-width="${w}"/><circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * info.frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${m} ${m})"/>`;
     if (big) {
       const [num, word] = agoParts(info.d), ink = info.state === 'due' ? '#8A3410' : '#1E2230';
@@ -1194,7 +1195,7 @@
     const c = 2 * Math.PI * 96;
     let ring;
     if (info.state === 'none') ring = `<circle cx="160" cy="160" r="96" fill="none" stroke="${idleColor(t) || '#C9CEDA'}"${idleColor(t) ? ' stroke-opacity=".38"' : ''} stroke-width="18"/>`;
-    else if (info.state === 'due') ring = `<circle cx="160" cy="160" r="96" fill="none" stroke="#D9622B" stroke-opacity=".22" stroke-width="18"/><circle cx="160" cy="64" r="11" fill="#D9622B"/>`;
+    else if (info.state === 'due') ring = `<circle cx="160" cy="160" r="96" fill="none" stroke="#D9622B" stroke-width="18"/>`;
     else ring = `<circle cx="160" cy="160" r="96" fill="none" stroke="${color}" stroke-opacity=".2" stroke-width="18"/><circle cx="160" cy="160" r="96" fill="none" stroke="${color}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${(c * info.frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 160 160)"/>`;
     const [num, word] = agoParts(info.d), ink = info.state === 'due' ? '#8A3410' : '#1E2230';
     const center = typeof num === 'string'

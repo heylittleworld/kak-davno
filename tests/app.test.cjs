@@ -773,3 +773,12 @@ test('комментарий в карточке не переезжает в д
   const withNotes = a.state().entries.filter(e => e.note).map(e => `${e.name}:${e.note}`).join();
   assert.equal(withNotes, 'Заправка:20 л');
 });
+
+test('кольцо: тёмная часть — сколько прошло, светлая — сколько осталось', () => {
+  const probe = app(); const a = app(ringsData(probe));
+  const botox = a.ringInfo(a.tasks().find(t => t.key === 'ботокс'));   // прошло 52 из 90
+  assert.ok(Math.abs(botox.frac - 52 / 90) < 1e-9);
+  const fridge = a.ringInfo(a.tasks().find(t => t.key === 'холодильник'));   // 64 из 30 — пора, кольцо полное
+  assert.equal(fridge.frac, 1);
+  assert.equal(fridge.state, 'due');
+});
