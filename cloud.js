@@ -15,6 +15,8 @@
       }
     }
     return {
+      // Свой круг года отправляем, только если человек его настраивал (иначе облако хранит null).
+      ...(Array.isArray(data.dial) ? { dial: data.dial } : {}),
       tag_defs: Array.isArray(data.tags) ? data.tags : [],
       tasks: [...grouped.values()],
       entries: data.entries.map(e => ({ id: e.id, task_id: grouped.get(normalize(e.name)).id, date: e.date, created: e.created, note: e.note || null })),
@@ -31,6 +33,8 @@
     for (const t of data.tasks) taskSettings[normalize(t.name)] = { id: t.id, interval: t.interval_days, archived: t.archived, tags: Array.isArray(t.tags) ? t.tags : [] };
     return {
       version: 2, taskSettings, tags: tagsSupported ? data.tag_defs : [], tagsSupported, notesSupported,
+      // dial_supported появляется после миграции migration-multiuser.sql.
+      dialSupported: data.dial_supported === true, dial: Array.isArray(data.dial) ? data.dial : null,
       entries: data.entries.map(e => {
         const task = byId.get(e.task_id);
         if (!task) throw new CloudError('Не найдена связь записи с делом.', 'DATA');
@@ -70,18 +74,32 @@
     withSessionLock(action) {
       return this.locks ? this.locks.request(this.sessionKey, action) : action();
     }
-    async request(path, body, token) {
+    async request(path, body, token, method = 'POST') {
       if (!this.configured) throw new CloudError('Сначала настрой отдельный проект по инструкции SUPABASE.md.', 'CONFIG');
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
         const headers = { apikey: this.config.publishableKey, 'Content-Type': 'application/json' };
         if (token) headers.Authorization = 'Bearer ' + token;
-        const response = await this.fetch(this.config.url + path, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal, cache: 'no-store', credentials: 'omit', redirect: 'error' });
+        const response = await this.fetch(this.config.url + path, { method, headers, body: JSON.stringify(body), signal: controller.signal, cache: 'no-store', credentials: 'omit', redirect: 'error' });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
           if (error.message === 'KD_CONFLICT') throw new CloudError('Данные изменились на другом устройстве. Нажми «Загрузить из облака» и повтори действие.', 'CONFLICT');
-          if (error.message === 'KD_FORBIDDEN') throw new CloudError('Этот аккаунт не назначен владельцем приложения. Проверь настройку владельца в SUPABASE.md.', 'FORBIDDEN');
+          if (error.message === 'KD_FORBIDDEN') throw new CloudError('Облако пока открыто только владельцу приложения: нужно выполнить supabase/migration-multiuser.sql (SUPABASE.md, раздел 7).', 'FORBIDDEN');
+          const authCode = error.error_code || error.code;
+          const AUTH_MESSAGES = {
+            signup_disabled: 'Регистрация в облаке сейчас закрыта. Попроси владельца приложения открыть её.',
+            user_already_exists: 'Такой email уже зарегистрирован — переключись на «Вход».',
+            email_exists: 'Такой email уже зарегистрирован — переключись на «Вход».',
+            weak_password: 'Пароль слишком простой. Нужно хотя бы 8 символов.',
+            email_address_invalid: 'Проверь email — похоже, в нём ошибка.',
+            validation_failed: 'Проверь email и пароль.',
+            email_not_confirmed: 'Сначала подтверди email по ссылке из письма, потом войди.',
+            over_email_send_rate_limit: 'Слишком много попыток. Подожди немного и попробуй снова.',
+            over_request_rate_limit: 'Слишком много попыток. Подожди немного и попробуй снова.',
+            same_password: 'Новый пароль совпадает со старым.',
+          };
+          if (path.startsWith('/auth/') && AUTH_MESSAGES[authCode]) throw new CloudError(AUTH_MESSAGES[authCode], 'AUTH');
           if (response.status === 401 || response.status === 400 && path.startsWith('/auth/')) throw new CloudError('Не удалось войти или сессия истекла. Проверь email и пароль и войди снова.', 'AUTH');
           throw new CloudError('Облако отклонило запрос. Проверь настройки проекта и SQL по инструкции SUPABASE.md.', 'SERVER');
         }
@@ -97,6 +115,16 @@
         this.storeSession(await this.request('/auth/v1/token?grant_type=password', { email, password }));
       });
     }
+    // Регистрация. Если в Supabase выключено подтверждение email, сразу возвращается вход.
+    async signUp(email, password) {
+      return this.withSessionLock(async () => {
+        this.forget();
+        const data = await this.request('/auth/v1/signup', { email, password });
+        if (data && typeof data.access_token === 'string') { this.storeSession(data); return { confirm: false }; }
+        return { confirm: true };
+      });
+    }
+    async updatePassword(password) { await this.request('/auth/v1/user', { password }, await this.token(), 'PUT'); }
     async currentToken() {
       this.restoreSession();
       if (!this.session) throw new CloudError('Войди в личный аккаунт.', 'AUTH');

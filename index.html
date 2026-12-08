@@ -520,6 +520,37 @@
   @media (prefers-reduced-transparency: reduce) {
     :root { --glass: var(--sheet); --card: var(--sheet); }
   }
+
+  /* переход из календаря к делу */
+  .day-panel .hist li { gap: 4px; }
+  .day-open { flex: 1; min-width: 0; display: flex; align-items: center; text-align: left; min-height: 40px; font-size: 15px; }
+  .day-open .dname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .day-open .mnote { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+  svg.go { width: 16px; height: 16px; flex-shrink: 0; color: var(--muted); opacity: .7; margin-left: auto; }
+  .month-card li button .mname { flex: 1; }
+  .month-card .mnote { display: block; margin: 1px 0 0; font-style: normal; font-weight: 500; color: var(--muted); }
+  /* выпадающий список фильтра — свой стиль вместо синего системного */
+  select.filter, .sort-row select { color: var(--ink); font-weight: 600; padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A90A6' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
+    -webkit-appearance: none; appearance: none; }
+  select.filter option { color: initial; }
+  /* конструктор круга */
+  .dial-edit { display: flex; align-items: center; gap: 6px; margin: 8px auto 0; min-height: 32px; padding: 0 12px; border-radius: 16px;
+    font-size: 13px; font-weight: 700; color: var(--accent); }
+  .dial-edit svg { width: 15px; height: 15px; }
+  .dial-hint { font-size: 13.5px; line-height: 1.45; color: var(--muted); margin: 0 0 4px; }
+  .dial-ed { touch-action: none; user-select: none; -webkit-user-select: none; max-width: 340px; }
+  .dial-ed .ed-sector { cursor: pointer; }
+  .dial-ed .ed-sector.sel { stroke: var(--accent); stroke-width: 3; }
+  .dial-ed .ed-handle { cursor: grab; }
+  .dial-ed .ed-handle.sel circle:last-child { stroke: var(--accent); }
+  .dial-readout { text-align: center; font-size: 14px; color: var(--text2); margin: 6px 0 2px; min-height: 20px; }
+  .dial-step { display: flex; gap: 8px; }
+  .dial-step .secondary { flex: 1; font-size: 15px; }
+  .dial-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .auth-seg { margin-bottom: 4px; }
+  #passwordPanel { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -575,6 +606,7 @@
       <button id="scaleMine" aria-pressed="true">Мой</button>
       <button id="scaleExact" aria-pressed="false">Точный</button>
     </div>
+    <button class="dial-edit" id="dialEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Настроить мой круг</button>
     <div id="yearDial"></div>
     <div class="year-legend" id="yearLegend" role="group" aria-label="Орбиты"></div>
     <div id="yearMonth"></div>
@@ -648,6 +680,23 @@
 </div>
 
 <!-- Настройки -->
+<div class="sheet" id="dialSheet">
+  <h2>Мой круг года</h2>
+  <p class="dial-hint">Круг — как циферблат на 12 часов, 12 наверху. Точки на краю — начала месяцев: тяни их, чтобы месяц стал длиннее или короче. Нажми на месяц, чтобы выбрать его.</p>
+  <div id="dialEditor"></div>
+  <div class="dial-readout" id="dialReadout" role="status"></div>
+  <div class="dial-step">
+    <button class="secondary" id="dialEarlier">− Начало раньше</button>
+    <button class="secondary" id="dialLater">Начало позже +</button>
+  </div>
+  <div class="dial-presets">
+    <span>Шаблоны:</span>
+    <button class="chip" data-dial-preset="equal">Все месяцы поровну</button>
+    <button class="chip" data-dial-preset="default">Длинное лето</button>
+  </div>
+  <button class="primary" id="dialSaveBtn">Сохранить круг</button>
+</div>
+
 <div class="sheet" id="setSheet">
   <h2>Настройки</h2>
   <h3>Оформление</h3>
@@ -663,15 +712,27 @@
     <input class="field" id="newTagInput" placeholder="Новый тег" maxlength="40" autocomplete="off" enterkeyhint="done">
     <button class="secondary" id="addTagBtn">Добавить</button>
   </div>
-  <h3 class="section-gap">Личное облако</h3>
+  <h3 class="section-gap">Облако</h3>
   <p class="cloud-note" id="cloudNotice" role="status"></p>
   <form id="loginForm">
+    <div class="seg auth-seg" role="group" aria-label="Вход или регистрация">
+      <button type="button" id="authLoginTab" class="on" aria-pressed="true">Вход</button>
+      <button type="button" id="authSignupTab" aria-pressed="false">Новый аккаунт</button>
+    </div>
     <label for="emailInput">Email</label>
     <input class="field" id="emailInput" type="email" autocomplete="username" required>
     <label for="passwordInput">Пароль</label>
     <input class="field" id="passwordInput" type="password" autocomplete="current-password" required>
+    <div class="hint" id="authHint" hidden>Пароль — от 8 символов. Аккаунт нужен, чтобы история и твой круг года были на всех устройствах.</div>
     <button class="primary" id="loginBtn" type="submit">Войти в облако</button>
   </form>
+  <details class="task-settings" id="passwordPanel" hidden><summary>Сменить пароль</summary>
+    <form id="passwordForm">
+      <label for="newPasswordInput">Новый пароль</label>
+      <input class="field" id="newPasswordInput" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="secondary" id="passwordBtn" type="submit">Сохранить пароль</button>
+    </form>
+  </details>
   <button class="secondary" id="reloadCloudBtn" hidden>Загрузить из облака</button>
   <button class="secondary" id="migrateBtn" hidden>Перенести историю с этого устройства</button>
   <div id="migrationBackup" hidden>
@@ -701,7 +762,8 @@
   // ---------- данные ----------
   let entries = [], taskSettings = Object.create(null), tags = [], storageBlocked = false, persisted;
   const cloud = globalThis.KakDavnoCloud ? new KakDavnoCloud.Client(globalThis.KAK_DAVNO_SUPABASE) : null;
-  let mode = 'local', busy = false, cloudReady = false, cloudRevision = 0, cloudImports = [], cloudMessage = '', cloudTagsSupported = true, cloudNotesSupported = true;
+  let mode = 'local', busy = false, cloudReady = false, cloudRevision = 0, cloudImports = [], cloudMessage = '', cloudTagsSupported = true, cloudNotesSupported = true, cloudDialSupported = false;
+  let authMode = 'login';
   // Копия последней облачной истории на телефоне: показывается сразу при запуске, пока свежие данные загружаются.
   // Хранится отдельно от локального режима и удаляется при выходе из облака. Изменять её нельзя — только смотреть.
   const CLOUD_CACHE = 'kakdavno.cloudCache';
@@ -733,7 +795,7 @@
         if (!cloudReady) throw new Error(showingCache ? 'Сейчас показана сохранённая копия — сначала дождись загрузки из облака (или нажми «Загрузить из облака»).' : 'Сначала нажми «Загрузить из облака».');
         if (!cloudTagsSupported && usesTags()) throw new Error(TAGS_MIGRATION_MESSAGE);
         if (!cloudNotesSupported && usesNotes()) throw new Error(NOTES_MIGRATION_MESSAGE);
-        const result = await cloud.save(JSON.parse(snapshot()), cloudRevision, importId);
+        const result = await cloud.save({ ...JSON.parse(snapshot()), ...(cloudDialSupported && storedDial() ? { dial: storedDial() } : {}) }, cloudRevision, importId);
         applyCloud(result);
         cloudMessage = 'Сохранено в облаке';
         status('✓ Сохранено в облаке');
@@ -762,6 +824,12 @@
   const NOTES_MIGRATION_MESSAGE = 'Облако пока не умеет хранить комментарии. Выполни в Supabase файл supabase/migration-notes.sql (инструкция в SUPABASE.md) и нажми «Загрузить из облака».';
   const usesNotes = () => entries.some(e => e.note);
   const noteOf = id => { const v = ($(id).value || '').trim(); return v.length > NOTE_MAX ? v.slice(0, NOTE_MAX) : v; };
+  // Свой круг года, если человек его сохранял на этом устройстве (иначе — круг по умолчанию, в облако не уходит).
+  const storedDial = () => { try { const b = JSON.parse(localStorage.getItem('kakdavno.myDial')); return validBounds(b) ? b : null; } catch { return null; } };
+  // Облако ещё не знает круг, а на устройстве он есть — один раз отправляем (так «мой» круг не потеряется).
+  async function syncDialUp(result) {
+    if (mode === 'cloud' && cloudReady && cloudDialSupported && !Array.isArray(result?.dial) && storedDial()) await save();
+  }
   const usesTags = () => tags.length > 0 || Object.values(taskSettings).some(v => v.tags && v.tags.length);
 
   // ---------- даты ----------
@@ -1575,7 +1643,25 @@
   }
   // «Мой» круг — год как ощущается, на 12-часовом циферблате (12 наверху, по часовой стрелке):
   // январь–май 12–3, лето 3–6, сентябрь 6–8, октябрь 8–9, ноябрь 9–10:30, декабрь 10:30–12.
-  const MY_BOUNDS = [0, 0.6, 1.2, 1.8, 2.4, 3, 4, 5, 6, 8, 9, 10.5, 12];
+  // Границы можно поменять в конструкторе круга (хранятся на устройстве: kakdavno.myDial).
+  // Каждое число — где на циферблате начинается месяц; последнее = первое + 12.
+  const DEFAULT_BOUNDS = [0, 0.6, 1.2, 1.8, 2.4, 3, 4, 5, 6, 8, 9, 10.5, 12];
+  const EQUAL_BOUNDS = Array.from({ length: 13 }, (_, i) => i);
+  const MIN_MONTH = 0.25;
+  const validBounds = b => Array.isArray(b) && b.length === 13 && b.every(Number.isFinite) && b[0] >= 0 && b[0] < 12
+    && Math.abs(b[12] - b[0] - 12) < 1e-6 && b.every((v, i) => i === 0 || v - b[i - 1] >= MIN_MONTH - 1e-6);
+  // Новый человек получает ровный круг (все месяцы поровну). У тех, кто пользовался приложением
+  // до конструктора, однажды сохраняется прежний «мой» круг — чтобы он не пропал.
+  let MY_BOUNDS = EQUAL_BOUNDS;
+  try {
+    const saved = JSON.parse(localStorage.getItem('kakdavno.myDial'));
+    if (validBounds(saved)) MY_BOUNDS = saved;
+    else if (localStorage.getItem('kakdavno.dialSeen') === null) {
+      const hadData = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}').entries?.length > 0; } catch { return false; } })() || !!localStorage.getItem(CLOUD_CACHE);
+      if (hadData) { MY_BOUNDS = DEFAULT_BOUNDS.slice(); localStorage.setItem('kakdavno.myDial', JSON.stringify(MY_BOUNDS)); }
+    }
+    localStorage.setItem('kakdavno.dialSeen', '1');
+  } catch {}
   let yearScale = 'mine';
   try { yearScale = localStorage.getItem('kakdavno.yearScale') === 'exact' ? 'exact' : 'mine'; } catch {}
   // Положение даты на круге в «часах» от 0 до 12.
@@ -1604,6 +1690,17 @@
     });
     return { orbits, marks };
   }
+  // «Мой» круг: месяцы закрашены пастельными цветами сезонов, соседние месяцы — чуть светлее/темнее.
+  const SEASON = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;   // зима, весна, лето, осень
+  // зима — синяя, весна — нежно-розовая (цветение), лето — зелёное, осень — серая; всё пастельное
+  const SEASON_FILL = [['#E1E9F6', '#EAF0F9'], ['#F4E6EE', '#F8EEF3'], ['#E1EFE0', '#EAF4E9'], ['#E0E1E5', '#E8E9EC']];
+  const SEASON_INK = ['#3C5678', '#7A4560', '#3C6A45', '#5A5F6E'];
+  const MY_NAMES = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  // Сектор кольца между углами a0 и a1 (большая дуга, если месяц длиннее полукруга).
+  const sectorPath = (P, a0, a1, r0, r1) => {
+    const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [u0, v0] = P(a0, r0), [u1, v1] = P(a1, r0), lg = a1 - a0 > Math.PI ? 1 : 0;
+    return `M${u0} ${v0} L${x0} ${y0} A${r1} ${r1} 0 ${lg} 1 ${x1} ${y1} L${u1} ${v1} A${r0} ${r0} 0 ${lg} 0 ${u0} ${v0}Z`;
+  };
   function renderYear() {
     const now = today(), year = yearView, { orbits, marks } = yearData(year);
     const firstYear = entries.reduce((m, e) => Math.min(m, Number(e.date.slice(0, 4))), now.getFullYear());
@@ -1611,6 +1708,7 @@
     $('prevY').disabled = year <= firstYear; $('nextY').disabled = year >= now.getFullYear();
     const mine = yearScale === 'mine';
     $('scaleMine').setAttribute('aria-pressed', String(mine)); $('scaleExact').setAttribute('aria-pressed', String(!mine));
+    $('dialEditBtn').hidden = !mine;
     const hAng = h => h / 12 * 2 * Math.PI - Math.PI / 2;
     const angOf = iso => hAng(yearHour(iso));
     const P = (a, r) => [170 + r * Math.cos(a), 170 + r * Math.sin(a)].map(v => v.toFixed(1));
@@ -1618,23 +1716,17 @@
     const radius = new Map(visible.map((o, i) => [o.id, visible.length === 1 ? 102 : 74 + i * 56 / (visible.length - 1)]));
     const monthA = m => monthHours(year, m).map(hAng);
     let svg = '';
-    // «Мой» круг: месяцы закрашены пастельными цветами сезонов, соседние месяцы — чуть светлее/темнее.
-    const SEASON = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;   // зима, весна, лето, осень
-    // зима — синяя, весна — нежно-розовая (цветение), лето — зелёное, осень — серая; всё пастельное
-    const SEASON_FILL = [['#E1E9F6', '#EAF0F9'], ['#F4E6EE', '#F8EEF3'], ['#E1EFE0', '#EAF4E9'], ['#E0E1E5', '#E8E9EC']];
-    const SEASON_INK = ['#3C5678', '#7A4560', '#3C6A45', '#5A5F6E'];
     if (mine) for (let m = 0; m < 12; m++) {
-      const [a0, a1] = monthA(m), [x0, y0] = P(a0, 146), [x1, y1] = P(a1, 146), [u0, v0] = P(a0, 54), [u1, v1] = P(a1, 54);
+      const [a0, a1] = monthA(m);
       const fill = SEASON_FILL[SEASON(m)][m % 2];
-      svg += `<path d="M${u0} ${v0} L${x0} ${y0} A146 146 0 0 1 ${x1} ${y1} L${u1} ${v1} A54 54 0 0 0 ${u0} ${v0}Z" fill="${fill}" stroke="#EEF0F5" stroke-width="2" pointer-events="none"/>`;
+      svg += `<path d="${sectorPath(P, a0, a1, 54, 146)}" fill="${fill}" stroke="#EEF0F5" stroke-width="2" pointer-events="none"/>`;
     }
     for (let m = 0; m < 12; m++) {
-      const [a0, a1] = monthA(m), [x0, y0] = P(a0, 146), [x1, y1] = P(a1, 146), [u0, v0] = P(a0, 54), [u1, v1] = P(a1, 54);
+      const [a0, a1] = monthA(m);
       const n = marks.filter(k => Number(k.e.date.slice(5, 7)) === m + 1).length;
-      svg += `<path class="sector${yearMonth === m ? ' sel' : ''}" data-ymonth="${m}" tabindex="0" role="button" aria-pressed="${yearMonth === m}" aria-label="${esc(`${MONTH_NAMES[m]} ${year}: ${n} ${plural(n, 'отметка', 'отметки', 'отметок')}`)}" d="M${u0} ${v0} L${x0} ${y0} A146 146 0 0 1 ${x1} ${y1} L${u1} ${v1} A54 54 0 0 0 ${u0} ${v0}Z"/>`;
+      svg += `<path class="sector${yearMonth === m ? ' sel' : ''}" data-ymonth="${m}" tabindex="0" role="button" aria-pressed="${yearMonth === m}" aria-label="${esc(`${MONTH_NAMES[m]} ${year}: ${n} ${plural(n, 'отметка', 'отметки', 'отметок')}`)}" d="${sectorPath(P, a0, a1, 54, 146)}"/>`;
     }
     for (const r of radius.values()) svg += `<circle cx="170" cy="170" r="${r}" fill="none" stroke="${mine ? '#FFFFFF' : '#DADEE8'}" stroke-width="1.2" pointer-events="none"/>`;
-    const MY_NAMES = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
     for (let m = 0; m < 12; m++) {
       if (!mine) { const [x0, y0] = P(monthA(m)[0], 58), [x1, y1] = P(monthA(m)[0], 144); svg += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#DADEE8" stroke-dasharray="2 4" pointer-events="none"/>`; }
       const [h0, h1] = monthHours(year, m), [lx, ly] = P(hAng((h0 + h1) / 2), mine ? 163 : 160), on = yearMonth === m;
@@ -1666,7 +1758,7 @@
     const rows = list.map(k => {
       const d = fromISO(k.e.date), label = k.e.date === prev ? '' : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${WD_SHORT[d.getDay()]}`;
       prev = k.e.date;
-      return `<li><button data-key="${esc(norm(k.e.name))}"><span class="md">${label}</span><span class="mdot" style="background:${color.get(k.orbit)}"></span><span class="mname">${esc(k.t ? k.t.name : k.e.name)}${k.e.note ? `<span class="mnote">${esc(k.e.note)}</span>` : ''}</span></button></li>`;
+      return `<li><button data-key="${esc(norm(k.e.name))}"><span class="md">${label}</span><span class="mdot" style="background:${color.get(k.orbit)}"></span><span class="mname">${esc(k.t ? k.t.name : k.e.name)}${k.e.note ? `<span class="mnote">${esc(k.e.note)}</span>` : ''}</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`;
     }).join('');
     $('yearMonth').innerHTML = `<section class="month-card"><header><h3>${MONTH_NAMES[yearMonth][0].toUpperCase() + MONTH_NAMES[yearMonth].slice(1)} ${year}</h3><button data-allyear>Весь год</button></header>
       ${rows ? `<ul>${rows}</ul>` : '<p class="muted" style="padding:0 14px 12px">В этом месяце отметок нет.</p>'}</section>`;
@@ -1688,6 +1780,79 @@
   });
   $('prevY').addEventListener('click', () => { yearView--; yearMonth = null; renderYear(); });
   $('nextY').addEventListener('click', () => { yearView++; yearMonth = null; renderYear(); });
+
+  // ---------- конструктор «моего» круга ----------
+  let dialDraft = null, dialSel = 0, dialDrag = null;
+  const fmtClock = h => { const t = Math.round((((h % 12) + 12) % 12) * 60), hh = Math.floor(t / 60) % 12, mm = t % 60; return `${hh}:${String(mm).padStart(2, '0')}`; };
+  const fmtSpan = h => { const t = Math.round(h * 60), hh = Math.floor(t / 60), mm = t % 60; return hh && mm ? `${hh} ч ${mm} мин` : hh ? `${hh} ч` : `${mm} мин`; };
+  function renderDialEditor() {
+    const b = dialDraft, hAng = h => h / 12 * 2 * Math.PI - Math.PI / 2;
+    const P = (a, r) => [170 + r * Math.cos(a), 170 + r * Math.sin(a)].map(v => v.toFixed(1));
+    let svg = '';
+    for (const m of [...Array(12).keys()].filter(i => i !== dialSel).concat(dialSel)) {   // выбранный месяц рисуем последним, чтобы рамка была видна целиком
+      const a0 = hAng(b[m]), a1 = hAng(b[m + 1]), on = m === dialSel;
+      svg += `<path class="ed-sector${on ? ' sel' : ''}" data-em="${m}" d="${sectorPath(P, a0, a1, 54, 146)}" fill="${SEASON_FILL[SEASON(m)][m % 2]}" stroke="#EEF0F5" stroke-width="2"/>`;
+    }
+    for (let i = 0; i < 12; i++) { const [x, y] = P(hAng(i), 150), [x1, y1] = P(hAng(i), i % 3 ? 155 : 158); svg += `<line x1="${x}" y1="${y}" x2="${x1}" y2="${y1}" stroke="#DADEE8" stroke-width="2" pointer-events="none"/>`; }
+    for (let m = 0; m < 12; m++) {
+      const [lx, ly] = P(hAng((b[m] + b[m + 1]) / 2), b[m + 1] - b[m] < 0.7 ? 172 : 165);
+      svg += `<text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="middle" font-size="${m === dialSel ? 12.5 : 11.5}" font-weight="800" fill="${m === dialSel ? '#1E2230' : SEASON_INK[SEASON(m)]}" pointer-events="none">${MY_NAMES[m]}</text>`;
+    }
+    for (let m = 0; m < 12; m++) {
+      const [x, y] = P(hAng(b[m]), 146), on = m === dialSel;
+      svg += `<g class="ed-handle${on ? ' sel' : ''}" data-eb="${m}"><circle cx="${x}" cy="${y}" r="18" fill="transparent"/><circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}" fill="#fff" stroke="${on ? '#2F6FB0' : '#1E2230'}" stroke-width="${on ? 3.5 : 2.5}"/></g>`;
+    }
+    const len = b[dialSel + 1] - b[dialSel];
+    svg += `<text x="170" y="164" text-anchor="middle" font-size="22" font-weight="800" fill="#1E2230" pointer-events="none">${MONTH_NAMES[dialSel][0].toUpperCase() + MONTH_NAMES[dialSel].slice(1)}</text><text x="170" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#5A6178" pointer-events="none">${fmtClock(b[dialSel])} – ${fmtClock(b[dialSel + 1])}</text>`;
+    $('dialEditor').innerHTML = `<svg class="year-dial dial-ed" viewBox="-26 -16 392 372" role="img" aria-label="Конструктор круга года">${svg}</svg>`;
+    $('dialReadout').innerHTML = `<b>${MONTH_NAMES[dialSel][0].toUpperCase() + MONTH_NAMES[dialSel].slice(1)}</b> начинается в <b>${fmtClock(b[dialSel])}</b> и занимает <b>${fmtSpan(len)}</b> — ${Math.round(len / 12 * 100)}% круга`;
+  }
+  // Сдвиг начала месяца m: соседние месяцы меняются, остальные остаются на месте.
+  function moveBound(m, h) {
+    const b = dialDraft.slice();
+    if (m === 0) {
+      h = Math.min(Math.max(h, b[11] - 12 + MIN_MONTH), b[1] - MIN_MONTH);
+      b[0] = h; b[12] = h + 12;
+      if (b[0] < 0 || b[0] >= 12) { const k = b[0] < 0 ? 12 : -12; for (let i = 0; i < 13; i++) b[i] += k; }
+    } else b[m] = Math.min(Math.max(h, b[m - 1] + MIN_MONTH), b[m + 1] - MIN_MONTH);
+    dialDraft = b.map(v => Math.round(v * 1e4) / 1e4); renderDialEditor();
+  }
+  function openDialEditor() { dialDraft = MY_BOUNDS.slice(); dialSel = 0; renderDialEditor(); open('dialSheet'); }
+  $('dialEditBtn').addEventListener('click', openDialEditor);
+  const pointerHour = e => {
+    const svg = $('dialEditor').querySelector('svg'), pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    return ((Math.atan2(pt.y - 170, pt.x - 170) + Math.PI / 2) / (2 * Math.PI) * 12 + 12) % 12;
+  };
+  $('dialEditor').addEventListener('pointerdown', e => {
+    const h = e.target.closest('[data-eb]'), sec = e.target.closest('[data-em]');
+    if (h) { dialSel = Number(h.dataset.eb); dialDrag = e.pointerId; $('dialEditor').setPointerCapture(e.pointerId); e.preventDefault(); renderDialEditor(); }
+    else if (sec) { dialSel = Number(sec.dataset.em); renderDialEditor(); }
+  });
+  $('dialEditor').addEventListener('pointermove', e => {
+    if (dialDrag !== e.pointerId) return;
+    let h = Math.round(pointerHour(e) * 12) / 12;               // шаг 5 минут
+    const cur = dialDraft[dialSel]; h += Math.round((cur - h) / 12) * 12;   // ближе к текущему положению
+    moveBound(dialSel, h);
+  });
+  const endDrag = e => { if (dialDrag === e.pointerId) dialDrag = null; };
+  $('dialEditor').addEventListener('pointerup', endDrag);
+  $('dialEditor').addEventListener('pointercancel', endDrag);
+  $('dialEarlier').addEventListener('click', () => moveBound(dialSel, dialDraft[dialSel] - 0.25));
+  $('dialLater').addEventListener('click', () => moveBound(dialSel, dialDraft[dialSel] + 0.25));
+  document.querySelectorAll('[data-dial-preset]').forEach(btn => btn.addEventListener('click', () => {
+    dialDraft = (btn.dataset.dialPreset === 'equal' ? EQUAL_BOUNDS : DEFAULT_BOUNDS).slice(); renderDialEditor();
+  }));
+  $('dialSaveBtn').addEventListener('click', async () => {
+    if (!validBounds(dialDraft)) return;
+    const previous = MY_BOUNDS, previousStored = storedDial();
+    MY_BOUNDS = dialDraft.slice();
+    try { localStorage.setItem('kakdavno.myDial', JSON.stringify(MY_BOUNDS)); } catch {}
+    close(); render();
+    if (mode === 'cloud' && cloudDialSupported) {
+      if (await save()) toast('Круг сохранён — он будет на всех твоих устройствах');
+      else { MY_BOUNDS = previous; try { if (previousStored) localStorage.setItem('kakdavno.myDial', JSON.stringify(previousStored)); else localStorage.removeItem('kakdavno.myDial'); } catch {} render(); }
+    } else toast(mode === 'cloud' ? 'Круг сохранён на этом устройстве' : 'Круг сохранён');
+  });
 
   function renderCal() {
     if (view !== 'cal') return;
@@ -1742,7 +1907,7 @@
     const dayList = (byDay.get(selDay) || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     let panel = `<h4>${sd.getDate()} ${MONTHS_GEN[sd.getMonth()]}, ${WD_FULL[sd.getDay()]}</h4>`;
     panel += dayList.length
-      ? `<ul class="hist">${dayList.map(e => `<li><span><span class="tag" style="background:${colorOf(norm(e.name))}"></span>${esc(e.name)}</span><button class="del" data-id="${esc(e.id)}" aria-label="${esc('Удалить запись: ' + e.name)}">×</button></li>`).join('')}</ul>`
+      ? `<ul class="hist">${dayList.map(e => `<li><button class="day-open" data-open-key="${esc(norm(e.name))}" aria-label="${esc('Открыть дело «' + e.name + '»')}"><span class="tag" style="background:${colorOf(norm(e.name))}"></span><span class="dname">${esc(e.name)}${e.note ? `<span class="mnote">${esc(e.note)}</span>` : ''}</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="del" data-id="${esc(e.id)}" aria-label="${esc('Удалить запись: ' + e.name)}">×</button></li>`).join('')}</ul>`
       : `<div class="muted">В этот день ничего не записано</div>`;
     if (calFilter) {
       const prefix = `${y}-${pad(m + 1)}`;
@@ -1774,7 +1939,10 @@
     if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
     if (Math.abs(dx) > 60) shiftMonth(dx < 0 ? 1 : -1);
   });
-  $('dayPanel').addEventListener('click', async e => { if (busy) return;
+  $('dayPanel').addEventListener('click', async e => {
+    const go = e.target.closest('[data-open-key]');
+    if (go) { if (findTask(go.dataset.openKey)) openHistory(go.dataset.openKey); return; }
+    if (busy) return;
     const b = e.target.closest('[data-id]'); if (!b) return;
     const removed = entries.find(x => x.id === b.dataset.id);
     entries = entries.filter(x => x.id !== b.dataset.id); if (!(await save())) return; render();
@@ -1788,10 +1956,12 @@
       : showingCache ? 'Облако · нет связи, показана сохранённая копия' : 'Облако · требуется вход или загрузка данных';
     $('cloudNotice').textContent = busy ? 'Подожди, выполняется запрос…' : cloudMessage || (!cloud?.configured
       ? 'Облако ещё не настроено. Следуй инструкции SUPABASE.md. Локальный режим работает как прежде.'
-      : mode === 'local' ? 'Вход откроет отдельную облачную историю. Локальные записи останутся на устройстве. Для облачных изменений нужен интернет.'
+      : mode === 'local' ? (authMode === 'signup' ? 'Создай аккаунт — получишь свою отдельную облачную историю. Записи с этого устройства можно будет перенести одной кнопкой.' : 'Вход откроет облачную историю: она одна на всех твоих устройствах. Локальные записи останутся на этом устройстве. Для облачных изменений нужен интернет.')
       : 'Облачный режим. Для изменений нужен интернет. На другом устройстве нажми «Загрузить из облака», чтобы увидеть последние записи.');
     $('loginForm').hidden = !cloud?.configured || mode === 'cloud' && cloud?.signedIn && cloudReady;
     $('loginBtn').disabled = busy || !cloud?.configured;
+    $('passwordPanel').hidden = !(mode === 'cloud' && cloud?.signedIn && cloudReady);
+    $('passwordBtn').disabled = busy;
     $('reloadCloudBtn').hidden = mode !== 'cloud';
     $('reloadCloudBtn').disabled = busy || !cloud?.signedIn;
     $('migrateBtn').hidden = mode !== 'cloud';
@@ -1811,6 +1981,11 @@
     cloudTagsSupported = Array.isArray(result.tag_defs);
     cloudNotesSupported = result.notes_supported === true;
     cloudRevision = result.revision; cloudImports = result.imports;
+    cloudDialSupported = result.dial_supported === true;
+    if (Array.isArray(result.dial) && validBounds(result.dial)) {
+      MY_BOUNDS = result.dial.slice();
+      try { localStorage.setItem('kakdavno.myDial', JSON.stringify(MY_BOUNDS)); } catch {}
+    }
     storageBlocked = false; cloudReady = true; persisted = snapshot();
     showingCache = false; saveCloudCache();
   }
@@ -1833,24 +2008,59 @@
   async function reloadCloud() {
     if (busy || mode !== 'cloud') return;
     busy = true; loadingCloud = true; cloudReady = false; clearUndo(); updateStorageUI(); renderList();
-    try { applyCloud(await cloud.load()); cloudMessage = 'Данные загружены из облака.'; }
+    let loaded = null;
+    try { loaded = await cloud.load(); applyCloud(loaded); cloudMessage = 'Данные загружены из облака.'; }
     catch (error) { cloudMessage = showingCache ? `Нет связи с облаком — показаны данные, сохранённые на телефоне при прошлой загрузке. Менять их пока нельзя. (${error.message})` : error.message; }
     finally { busy = false; loadingCloud = false; render(); }
+    if (loaded) { await syncDialUp(loaded); render(); }
   }
   $('storageStatus').addEventListener('click', () => { if (!busy) { renderTagManager(); open('setSheet'); } });
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault(); if (busy) return;
     if (!cloud?.configured) return;
     busy = true; updateStorageUI();
-    const password = $('passwordInput').value; $('passwordInput').value = '';
+    const password = $('passwordInput').value, email = $('emailInput').value.trim();
+    if (authMode === 'signup' && password.length < 8) { busy = false; cloudMessage = 'Пароль слишком короткий — нужно хотя бы 8 символов.'; updateStorageUI(); return; }
+    $('passwordInput').value = '';
+    let loaded = null;
     try {
-      await cloud.signIn($('emailInput').value.trim(), password);
-      enterCloud(); applyCloud(await cloud.load()); cloudMessage = 'Вход выполнен. Открыта облачная история; локальную можно перенести кнопкой ниже.';
+      if (authMode === 'signup') {
+        const { confirm } = await cloud.signUp(email, password);
+        if (confirm) { cloudMessage = `Мы отправили письмо на ${email}. Открой ссылку из письма, потом вернись сюда и войди.`; setAuthMode('login'); return; }
+      } else await cloud.signIn(email, password);
+      enterCloud(); loaded = await cloud.load(); applyCloud(loaded);
+      const hasLocal = (() => { try { return validateData(JSON.parse(localStorage.getItem(KEY) || '{"entries":[]}')).entries.length > 0; } catch { return false; } })();
+      cloudMessage = authMode === 'signup'
+        ? (hasLocal ? 'Аккаунт создан. Это твоя облачная история — записи с этого устройства можно перенести кнопкой ниже.' : 'Аккаунт создан. Теперь всё, что отмечаешь, хранится в облаке.')
+        : 'Вход выполнен. Открыта облачная история; локальную можно перенести кнопкой ниже.';
+      setAuthMode('login');
     } catch (error) { cloudMessage = error.message; cloudReady = false; }
     finally {
       busy = false; render();
       if (openSheet === $('setSheet')) $(cloudReady ? 'reloadCloudBtn' : 'loginBtn').focus();
     }
+    if (loaded) { await syncDialUp(loaded); render(); }
+  });
+  function setAuthMode(next) {
+    authMode = next === 'signup' ? 'signup' : 'login';
+    const signup = authMode === 'signup';
+    $('authLoginTab').classList.toggle('on', !signup); $('authLoginTab').setAttribute('aria-pressed', String(!signup));
+    $('authSignupTab').classList.toggle('on', signup); $('authSignupTab').setAttribute('aria-pressed', String(signup));
+    $('loginBtn').textContent = signup ? 'Создать аккаунт' : 'Войти в облако';
+    $('passwordInput').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+    $('authHint').hidden = !signup;
+    if (!busy) { cloudMessage = ''; updateStorageUI(); }
+  }
+  $('authLoginTab').addEventListener('click', () => setAuthMode('login'));
+  $('authSignupTab').addEventListener('click', () => setAuthMode('signup'));
+  $('passwordForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (busy) return;
+    const password = $('newPasswordInput').value;
+    if (password.length < 8) { cloudMessage = 'Пароль слишком короткий — нужно хотя бы 8 символов.'; updateStorageUI(); return; }
+    busy = true; updateStorageUI();
+    try { await cloud.updatePassword(password); $('newPasswordInput').value = ''; $('passwordPanel').open = false; cloudMessage = 'Пароль изменён.'; }
+    catch (error) { cloudMessage = error.message; }
+    finally { busy = false; updateStorageUI(); }
   });
   $('reloadCloudBtn').addEventListener('click', reloadCloud);
   $('localModeBtn').addEventListener('click', async () => {

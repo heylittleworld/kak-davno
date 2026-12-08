@@ -151,3 +151,34 @@ test('комментарии к отметкам проходят через о�
   const old = decode({ revision: 1, imports: [], tag_defs: [], tasks: encoded.tasks, entries: encoded.entries.map(({ note, ...e }) => e) });
   assert.equal(old.notesSupported, false);
 });
+
+test('регистрация: сразу входит, если подтверждение email выключено; понятные ошибки', async () => {
+  const c = new Client(config, { storage: storage(), fetch: async url => response(url.endsWith('/signup') ? session : {}) });
+  assert.deepEqual(await c.signUp('new@example.com', 'long-password'), { confirm: false });
+  assert.equal(c.signedIn, true);
+  const pending = new Client(config, { storage: storage(), fetch: async () => response({ id: 'u1', email: 'new@example.com' }) });
+  assert.deepEqual(await pending.signUp('new@example.com', 'long-password'), { confirm: true });
+  const closed = new Client(config, { storage: storage(), fetch: async () => response({ code: 422, error_code: 'signup_disabled', msg: 'Signups not allowed' }, 422) });
+  await assert.rejects(closed.signUp('x@example.com', 'long-password'), /Регистрация в облаке сейчас закрыта/);
+  const taken = new Client(config, { storage: storage(), fetch: async () => response({ code: 422, error_code: 'user_already_exists' }, 422) });
+  await assert.rejects(taken.signUp('x@example.com', 'long-password'), /уже зарегистрирован/);
+});
+
+test('смена пароля — PUT /auth/v1/user с токеном', async () => {
+  const calls = [];
+  const c = new Client(config, { storage: storage(), fetch: async (url, options) => { calls.push({ url, options }); return response({}); } });
+  c.storeSession(session);
+  await c.updatePassword('another-password');
+  assert.match(calls[0].url, /\/auth\/v1\/user$/); assert.equal(calls[0].options.method, 'PUT');
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer test-access');
+});
+
+test('круг года: уходит в облако только если задан, приходит из облака после миграции', () => {
+  const data = { entries: [], taskSettings: {}, tags: [] };
+  assert.equal('dial' in encode(data), false);
+  const dial = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  assert.deepEqual(encode({ ...data, dial }).dial, dial);
+  const d = decode({ revision: 1, tasks: [], entries: [], imports: [], dial_supported: true, dial });
+  assert.equal(d.dialSupported, true); assert.deepEqual(d.dial, dial);
+  assert.equal(decode({ revision: 1, tasks: [], entries: [], imports: [] }).dialSupported, false);
+});

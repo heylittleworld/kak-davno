@@ -31,21 +31,18 @@ begin
 end;
 $$;
 -- Проверка фактического RLS и RPC от имени другого authenticated пользователя.
+-- После migration-multiuser.sql другой человек получает СВОЮ пустую историю и не видит чужую.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
 do $$
+declare r jsonb;
 begin
   if exists (select 1 from public.kd_tasks) or exists (select 1 from public.kd_entries) or exists (select 1 from public.kd_state) or exists (select 1 from public.kd_owner) then raise exception 'RLS открыл чужие данные'; end if;
   begin
-    perform public.kd_load();
-    raise exception 'RPC открыл чужие данные';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    perform public.kd_save('{"tasks":[],"entries":[]}', 0);
-    raise exception 'RPC разрешил чужую запись';
-  exception when insufficient_privilege then null;
+    r := public.kd_load();
+    if jsonb_array_length(r->'entries') <> 0 or jsonb_array_length(r->'tasks') <> 0 then raise exception 'RPC открыл чужие данные'; end if;
+  exception when insufficient_privilege then null;   -- до migration-multiuser.sql облако закрыто для других — это тоже правильно
   end;
 end;
 $$;

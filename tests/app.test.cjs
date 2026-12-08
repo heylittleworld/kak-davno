@@ -43,7 +43,7 @@ function app(initial = { entries: [] }, backend = null, presets = {}) {
     setTimeout: () => 1, clearTimeout() {},
   });
   const instrumented = source.replace(/\}\)\(\);\s*$/, `globalThis.api = {
-    validateData, statistics, agoParts, ageColor, dayNumber, toISO, today,
+    validateData, statistics, agoParts, ageColor, dayNumber, toISO, today, fmtDate,
     tasks, openAdd, openHistory, setView, render, nextTime, close, ringInfo, setDisplay, icsFile, setCalMode, orbitsFor, yearHour, monthHours,
     state: () => ({ entries, taskSettings, tags, storageBlocked, mode, busy, cloudReady })
   }; })();`);
@@ -243,7 +243,7 @@ test('календарь различает два выполнения в од�
   b.element('calFilter').handlers.change({ target: { value: 'полить цветы' } });
   assert.match(b.element('dayPanel').innerHTML, /выполнений — 2, дней активности — 1/);
   b.openHistory('полить цветы');
-  assert.match(b.element('taskStats').innerHTML, /пока мало данных/);
+  assert.match(b.element('taskStats').innerHTML, /отметь дело в три разных дня/);
 });
 
 // Модель сервера для проверки переключения режимов. SQL проверяется отдельно verify.sql.
@@ -387,7 +387,7 @@ test('повторная отметка требует подтверждени�
   const a = app({ entries: [entry('a', '2024-01-01')] });
   a.openHistory('полить цветы'); await a.click('markTaskBtn');
   assert.equal(a.element('markTaskBtn').textContent, 'Отметить ещё раз');
-  assert.match(a.element('taskDateHint').textContent, /Отмечено сегодня/);
+  assert.match(a.element('taskDateHint').textContent, /Сегодня уже отмечено/);
   a.confirm(false); await a.click('markTaskBtn');
   assert.equal(a.state().entries.length, 2);
   await a.click('toastUndo');
@@ -521,7 +521,7 @@ test('главный экран: кольца по полкам тегов, пе
   a.setDisplay('list');
   assert.match(a.element('list').innerHTML, /class="glist"/);
   assert.match(a.element('list').innerHTML, /Красота · через 38 дней/);
-  assert.match(a.element('list').innerHTML, /Пора · обычно раз в 30 дн\./);
+  assert.match(a.element('list').innerHTML, /пора · раз в 30 дн\./);
   assert.match(a.element('list').innerHTML, /<b>52<\/b><span>дня назад<\/span>/);
 });
 
@@ -531,11 +531,13 @@ test('карточка дела: круг года, плитки и блоки �
   assert.match(a.element('taskDial').innerHTML, /90 д<\/b><span>интервал/);
   assert.match(a.element('taskDial').innerHTML, /до срока 38 дней/);
   const html = a.element('taskStats').innerHTML;
-  assert.match(html, /Дальше по ритму/);
+  // прогноз по ритму — в мини-календаре, отдельного блока больше нет
+  assert.doesNotMatch(html, /Дальше по ритму|Попадаешь в ритм|В какие дни недели|Год к году/);
+  assert.match(html, /Следующий раз — <b>/);
+  assert.match(html, /через 38 дней/);
   assert.match(html, /data-ics="[0-9-]+,[0-9-]+,[0-9-]+"/);
-  assert.doesNotMatch(html, /Попадаешь в ритм|В какие дни недели|Год к году/);
   a.openHistory('цветы');
-  assert.match(a.element('taskStats').innerHTML, /пока мало данных/);
+  assert.match(a.element('taskStats').innerHTML, /отметь дело в три разных дня/);
 });
 
 test('лейблы «пора / скоро / в порядке» фильтруют дела, повторное нажатие снимает фильтр', () => {
@@ -638,8 +640,9 @@ test('год по кругу: больше четырёх тегов — пер�
   assert.equal(orbits.map(o => o.name).join(','), 'А,Б,В,Другое');
 });
 
-test('«Мой» круг года: месяцы на 12-часовом циферблате, как договорились', () => {
-  const a = app();
+test('«Мой» круг года: у того, кто уже пользовался, сохраняется прежний круг', () => {
+  const a = app({ entries: [entry('old', '2024-01-01')] });
+  assert.equal(a.storage('kakdavno.myDial'), JSON.stringify([0, 0.6, 1.2, 1.8, 2.4, 3, 4, 5, 6, 8, 9, 10.5, 12]));
   const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} ≈ ${y}`);
   const b = m => [...a.monthHours(2026, m, 'mine')];
   near(b(0)[0], 0); near(b(4)[1], 3);        // январь–май: 12–3
@@ -781,4 +784,65 @@ test('кольцо: тёмная часть — сколько прошло, с�
   const fridge = a.ringInfo(a.tasks().find(t => t.key === 'холодильник'));   // 64 из 30 — пора, кольцо полное
   assert.equal(fridge.frac, 1);
   assert.equal(fridge.state, 'due');
+});
+
+test('мини-календарь: прогнозные дни по ритму пунктиром, прошедшие — зелёным', () => {
+  const probe = app();
+  const iso = n => { const d = probe.today(); d.setDate(d.getDate() + n); return probe.toISO(d); };
+  const a = app({ version: 2, taskSettings: { 'заправка': { archived: false, interval: 7, tags: [] } },
+    entries: [entry('z1', iso(-3), 'Заправка')] });
+  a.openHistory('заправка');
+  assert.match(a.element('taskStats').innerHTML, /через 4 дня/);
+  const month = iso => iso.slice(0, 7);
+  const show = when => {   // листаем мини-календарь к месяцу нужной даты
+    while (!a.element('taskStats').innerHTML.includes(`aria-label="${probe.fmtDate(when)}:`)) {
+      const dir = month(when) > month(probe.toISO(probe.today())) ? '1' : '-1';
+      a.element('taskStats').handlers.click({ target: { closest: sel => sel === '[data-month]' ? { dataset: { month: dir } } : null } });
+    }
+    return a.element('taskStats').innerHTML;
+  };
+  assert.match(show(iso(4)), new RegExp(`class="[^"]*planned[^"]*" aria-label="${probe.fmtDate(iso(4))}: по ритму"`));
+  a.openHistory('заправка');
+  assert.match(show(iso(-3)), new RegExp(`class="marked[^"]*" aria-label="${probe.fmtDate(iso(-3))}: 1 выполнение"`));
+});
+
+test('конструктор круга: сохранённые границы применяются, испорченные — игнорируются', () => {
+  const equal = Array.from({ length: 13 }, (_, i) => i);
+  const a = app({ entries: [] }, null, { 'kakdavno.myDial': JSON.stringify(equal) });
+  assert.equal(JSON.stringify([...a.monthHours(2026, 5, 'mine')]), '[5,6]');
+  // сдвинутое начало года: январь начинается в 11:00
+  const shifted = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+  const s = app({ entries: [] }, null, { 'kakdavno.myDial': JSON.stringify(shifted) });
+  assert.equal(JSON.stringify([...s.monthHours(2026, 0, 'mine')]), '[11,12]');
+  const bad = app({ entries: [] }, null, { 'kakdavno.myDial': '[0,5,1,2,3,4,5,6,7,8,9,10,12]' });
+  assert.equal(JSON.stringify([...bad.monthHours(2026, 8, 'mine')]), '[8,9]');   // испорченный → ровный круг
+});
+
+test('из календаря можно открыть дело', () => {
+  const a = app();
+  const date = a.toISO(a.today());
+  const b = app({ entries: [entry('a', date)] });
+  b.setView('cal');
+  assert.match(b.element('dayPanel').innerHTML, /data-open-key="полить цветы"/);
+  b.element('dayPanel').handlers.click({ target: { closest: sel => sel === '[data-open-key]' ? { dataset: { openKey: 'полить цветы' } } : null } });
+  assert.match(b.element('histTitle').textContent, /олить цветы/i);
+});
+
+test('новый человек получает ровный круг; облачный круг приходит с сервера, а свой — уходит туда один раз', async () => {
+  const fresh = app();
+  assert.equal(JSON.stringify([...fresh.monthHours(2026, 8, 'mine')]), '[8,9]');
+  assert.equal(fresh.storage('kakdavno.myDial'), undefined);
+  // в облаке уже есть круг — он применяется на устройстве
+  const server = backend(); server.setDial = d => { server._dial = d; };
+  const orig = server.load; server.load = async () => ({ ...(await orig()), dial_supported: true, dial: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] });
+  const a = app({ entries: [] }, server);
+  await a.login();
+  assert.equal(JSON.stringify([...a.monthHours(2026, 0, 'mine')]), '[11,12]');
+  // в облаке круга нет, а на устройстве он сохранён — отправляется в облако
+  const up = backend(); const load2 = up.load; let sent = null;
+  up.load = async () => ({ ...(await load2()), dial_supported: true, dial: null });
+  const save2 = up.save; up.save = async (snap, rev, src) => { sent = snap.dial; const r = await save2(snap, rev, src); return { ...r, dial_supported: true, dial: snap.dial }; };
+  const b = app({ entries: [entry('old', '2024-01-01')] }, up);
+  await b.login();
+  assert.equal(JSON.stringify(sent), JSON.stringify([0, 0.6, 1.2, 1.8, 2.4, 3, 4, 5, 6, 8, 9, 10.5, 12]));
 });
