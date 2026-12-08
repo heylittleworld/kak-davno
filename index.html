@@ -163,7 +163,17 @@
   .mini-grid > span { min-height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; border-radius: 6px; position: relative; }
   .mini-calendar > small { display: block; font-size: 11px; line-height: 1.4; }
   .mini-grid .marked { background: #e5eddf; color: #35532f; font-weight: 600; }
-  .mini-grid .mini-today { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .mini-grid .mini-today { outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
+  .mini-grid .planned { border: 1.5px dashed var(--tc, var(--accent)); color: var(--ink); font-weight: 700; }
+  .plan-line { margin: 2px 2px 8px !important; font-size: 14px !important; color: #3B4256; }
+  .plan-line span { color: var(--muted); font-weight: 600; }
+  .plan-line.muted { color: var(--muted); font-size: 13px !important; }
+  .mini-legend { display: flex !important; gap: 14px; justify-content: center; color: var(--muted); font-weight: 600; }
+  .mini-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .mini-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .lg-done { background: #e5eddf; }
+  .lg-plan { border: 1.5px dashed var(--tc, var(--accent)); }
+  .lg-today { border: 1.5px solid var(--ink); }
   .mini-grid sup { font-size: 9px; margin-left: 2px; }
   .sort-row { max-width: 640px; margin: 4px auto; padding: 0 16px; display: flex; gap: 8px; align-items: center; }
   .sort-row label { margin: 0; }
@@ -182,11 +192,25 @@
   .edit-entry { font-size: 13px; color: var(--accent); padding: 8px; }
   .hist li > span { overflow-wrap: anywhere; min-width: 0; }
   .hist li small { display: block; margin: 3px 0 0; }
-  /* История дела — компактные строки: дата и «N дней назад» в одну строку. */
-  #histList li { padding: 0 2px; min-height: 38px; font-size: 15px; }
-  #histList li small { display: inline; margin: 0 0 0 8px; font-size: 13px; }
-  #histList .history-month { min-height: 0; padding: 10px 2px 2px; font-size: 13px; color: var(--muted); border-bottom: 0; }
-  #histList .entry-menu summary { min-height: 38px; line-height: 38px; padding: 0; font-size: 20px; }
+  /* История дела — группы по месяцам, как в настройках iOS. */
+  .hist-title { margin: 22px 0 0; font-size: 18px; }
+  #histList { margin: 0; }
+  #histList li { border: 0; padding: 0; }
+  #histList .history-month { display: flex; justify-content: space-between; gap: 8px; padding: 14px 4px 6px; min-height: 0;
+    font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  #histList .history-month span:last-child { font-weight: 500; text-transform: none; letter-spacing: 0; }
+  #histList .history-month:first-child { padding-top: 6px; }
+  #histList .hist-group { display: block; }
+  #histList .hist-group ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 12px; overflow: hidden; }
+  #histList .hist-row { display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 14px; min-height: 40px; }
+  #histList .hist-row + .hist-row { border-top: 1px solid var(--line); }
+  .hist-main { flex: 1; min-width: 0; }
+  .hist-line { display: flex; align-items: baseline; gap: 8px; }
+  .hist-line b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  #histList .hist-line small { display: inline; margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #histList .entry-note { display: inline-block; max-width: 100%; margin: 4px 0 1px; padding: 3px 9px; border-radius: 9px;
+    background: var(--accent-soft); color: var(--ink); font-size: 13.5px; font-weight: 500; font-style: normal; line-height: 1.35; overflow-wrap: anywhere; }
+  #histList .entry-menu summary { min-height: 40px; line-height: 40px; padding: 0; font-size: 20px; color: var(--muted); }
   @media (max-width: 380px) { .card { flex-wrap: wrap; } }
   .storage-bar { display: block; max-width: 608px; width: calc(100% - 32px); margin: 8px auto; text-align: left; font-size: 13px; color: var(--muted); padding: 8px 0; }
   .cloud-note { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -256,7 +280,7 @@
   .row svg { flex-shrink: 0; }
   .rmain { flex: 1; min-width: 0; }
   .rtitle { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-  .rsub { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+  .rsub { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rsub.due { color: var(--due-ink); font-weight: 600; }
   .rdays { text-align: right; flex-shrink: 0; min-width: 44px; white-space: nowrap; }
   .rdays b { display: block; font-size: 22px; font-weight: 800; line-height: 1; }
@@ -271,8 +295,8 @@
   .mark-row .primary { flex: 1; margin: 0; min-height: 50px; padding: 0 10px; font-size: 16px; }
   #markTaskControls .hint { margin-top: 6px; min-height: 0; }
   .note-field { margin-top: 8px; height: 42px; padding: 0 12px; font-size: 16px; }
-  .entry-note { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin: 1px 0 3px; overflow-wrap: anywhere; }
-  .month-card .mnote { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 6px; overflow-wrap: anywhere; }
+  .entry-note { display: block; font-size: 13.5px; font-weight: 600; font-style: italic; color: var(--accent); margin: 1px 0 4px; overflow-wrap: anywhere; }
+  .month-card .mnote { font-size: 13px; font-weight: 600; font-style: italic; color: var(--accent); margin-left: 6px; overflow-wrap: anywhere; }
   #taskDial { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 12px;
     background: var(--card); border-radius: var(--radius); padding: 10px 12px 10px 8px; }
   .dial { display: block; width: 150px; height: 150px; }
@@ -466,7 +490,7 @@
   <div class="chips" id="taskTagChips"></div>
   <div class="stat" id="histStat"></div>
   <div id="taskStats"></div>
-  <h3>История</h3>
+  <h3 class="hist-title">История</h3>
   <ul class="hist" id="histList"></ul>
   <details class="task-settings" id="taskSettingsPanel"><summary>Настройки дела</summary>
   <label for="intervalInput">Желаемый интервал, дней</label>
@@ -486,7 +510,7 @@
   <p class="cloud-note" id="tagsNotice"></p>
   <div id="tagManager"></div>
   <div class="tag-add">
-    <input class="field" id="newTagInput" placeholder="Новый тег, например: красота" maxlength="40" autocomplete="off" enterkeyhint="done">
+    <input class="field" id="newTagInput" placeholder="Новый тег" maxlength="40" autocomplete="off" enterkeyhint="done">
     <button class="secondary" id="addTagBtn">Добавить</button>
   </div>
   <h3 class="section-gap">Личное облако</h3>
@@ -791,7 +815,7 @@
     const tag = tagsOf(t)[0];
     let text;
     if (info.state === 'none') text = `последний раз ${fmtDate(t.last.date)}`;
-    else if (info.state === 'due') text = info.left === 0 ? 'Пора · сегодня' : `Пора · ${info.fromInterval ? 'интервал' : 'обычно раз в'} ${info.basis} дн.`;
+    else if (info.state === 'due') text = info.left === 0 ? 'пора сегодня' : `пора · раз в ${info.basis} дн.`;
     else text = `через ${info.left} ${daysWord(info.left)}`;
     return (tag ? tag.name + ' · ' : '') + text;
   }
@@ -1097,7 +1121,9 @@
     $('markTaskBtn').disabled = !validDate(date) || date > toISO(today());
     const marked = findTask(histKey)?.list.some(e => e.date === date);
     $('markTaskBtn').textContent = marked ? 'Отметить ещё раз' : 'Отметить это дело';
-    $('taskDateHint').textContent = marked ? (date === toISO(today()) ? '✓ Отмечено сегодня' : `✓ Отмечено за ${fmtDate(date)}`) : date === toISO(today()) ? 'Сегодня · можно выбрать другую дату в календаре' : 'Выбери дату выполнения в календаре';
+    // Подсказка только по делу: дата не сегодня или за эту дату уже есть отметка (иначе не занимает место).
+    $('taskDateHint').textContent = marked ? (date === toISO(today()) ? '✓ Сегодня уже отмечено' : `✓ Отмечено за ${fmtDate(date)}`) : date === toISO(today()) ? '' : `Отметка будет за ${fmtDate(date)}`;
+    $('taskDateHint').hidden = !$('taskDateHint').textContent;
   }
   let histMonth;
   // Черновик комментария хранится отдельно для каждого дела: поле одно на все карточки,
@@ -1214,21 +1240,6 @@
         <div class="tile"><b>${monthCount}</b><span>${monthIn(now.getMonth())}</span></div>
       </div>`;
   }
-  function insightsHTML(t) {
-    const color = taskColor(t), { basis, fromInterval } = rhythmOf(t), out = [];
-    // Дальше по ритму
-    if (!basis && !t.settings.archived) out.push(`<section class="insight"><h3>Дальше по ритму</h3><p>Для ритма пока мало данных — нужны отметки в три разных дня. Или задай интервал в настройках дела ниже, тогда даты появятся сразу.</p></section>`);
-    if (basis && !t.settings.archived) {
-      const todayIso = toISO(today());
-      let first = addDays(t.last.date, basis); if (first < todayIso) first = todayIso;
-      const next = [first, addDays(first, basis), addDays(first, basis * 2)];
-      const rel = iso => { const n = dayNumber(iso) - dayNumber(todayIso); return n === 0 ? 'сегодня' : `через ${n} ${daysWord(n)}`; };
-      out.push(`<section class="insight" style="--tc:${color}"><h3>Дальше по ритму</h3><p>Если держать ${fromInterval ? 'интервал' : 'ритм'} ${basis} ${daysWord(basis)}:</p>
-        <div class="next">${next.map((iso, i) => `<span><b>${fmtDate(iso)}</b><small>${WD_SHORT[fromISO(iso).getDay()]}${i === 0 ? ' · ' + rel(iso) : ''}</small></span>`).join('')}</div>
-        <button class="ics-btn" data-ics="${next.join(',')}">Добавить в Календарь iPhone</button></section>`);
-    }
-    return out.join('');
-  }
   // Файл .ics: Календарь iPhone предлагает добавить события, когда открываешь его.
   function icsFile(name, dates) {
     const escText = v => v.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
@@ -1252,15 +1263,29 @@
     const year = month.getFullYear(), m = month.getMonth();
     const counts = new Map();
     for (const e of t.list) counts.set(e.date, (counts.get(e.date) || 0) + 1);
+    // Прогноз по ритму: следующие даты, если держать интервал/обычный ритм (до двух лет вперёд).
+    const { basis, fromInterval } = rhythmOf(t), todayIso = toISO(today()), planned = [];
+    if (basis && !t.settings.archived) {
+      let next = addDays(t.last.date, basis); if (next < todayIso) next = todayIso;
+      const until = addDays(todayIso, 730);
+      while (next <= until && planned.length < 60) { planned.push(next); next = addDays(next, basis); }
+    }
+    const plannedSet = new Set(planned);
     let cells = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(day => `<span aria-hidden="true">${day}</span>`).join('');
     cells += '<span aria-hidden="true"></span>'.repeat((month.getDay() + 6) % 7);
     for (let day = 1; day <= new Date(year, m + 1, 0).getDate(); day++) {
       const iso = toISO(new Date(year, m, day)), count = counts.get(iso) || 0;
-      cells += `<span class="${count ? 'marked' : ''} ${iso === toISO(today()) ? 'mini-today' : ''}" aria-label="${esc(`${fmtDate(iso)}: ${count} ${plural(count, 'выполнение', 'выполнения', 'выполнений')}`)}">${day}${count > 1 ? `<sup>×${count}</sup>` : ''}</span>`;
+      const plan = !count && plannedSet.has(iso);
+      cells += `<span class="${count ? 'marked' : ''}${plan ? ' planned' : ''}${iso === todayIso ? ' mini-today' : ''}" aria-label="${esc(plan ? `${fmtDate(iso)}: по ритму` : `${fmtDate(iso)}: ${count} ${plural(count, 'выполнение', 'выполнения', 'выполнений')}`)}">${day}${count > 1 ? `<sup>×${count}</sup>` : ''}</span>`;
     }
-    $('taskStats').innerHTML = insightsHTML(t) + `
-      <section class="insight mini-calendar"><div class="mini-top"><button data-month="-1" aria-label="Предыдущий месяц отметок">‹</button><b aria-live="polite">${month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</b><button data-month="1" aria-label="Следующий месяц отметок">›</button></div>
-      <div class="mini-grid">${cells}</div><small>Зелёным — дни выполнения · контур — сегодня</small></section>`;
+    const daysTo = iso => dayNumber(iso) - dayNumber(todayIso);
+    const nextLine = t.settings.archived ? '' : !basis
+      ? '<p class="plan-line muted">Задай интервал в настройках дела или отметь дело в три разных дня — покажу в календаре даты вперёд.</p>'
+      : `<p class="plan-line">${planned[0] === todayIso ? '<b>Пора сегодня</b>' : `Следующий раз — <b>${fmtDate(planned[0])}</b>, через ${daysTo(planned[0])} ${daysWord(daysTo(planned[0]))}`} <span>· ${fromInterval ? 'интервал' : 'ритм'} ${basis} ${daysWord(basis)}</span></p>`;
+    $('taskStats').innerHTML = `
+      <section class="insight mini-calendar" style="--tc:${taskColor(t)}">${nextLine}<div class="mini-top"><button data-month="-1" aria-label="Предыдущий месяц">‹</button><b aria-live="polite">${month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</b><button data-month="1" aria-label="Следующий месяц">›</button></div>
+      <div class="mini-grid">${cells}</div><small class="mini-legend"><span><i class="lg-done"></i>делала</span>${planned.length ? '<span><i class="lg-plan"></i>по ритму</span>' : ''}<span><i class="lg-today"></i>сегодня</span></small>
+      ${planned.length ? `<button class="ics-btn" data-ics="${planned.slice(0, 3).join(',')}">Добавить в Календарь iPhone</button>` : ''}</section>`;
   }
   $('taskStats').addEventListener('click', e => {
     const button = e.target.closest('[data-month]'); if (!button) return;
@@ -1276,20 +1301,22 @@
     $('markTaskControls').hidden = t.settings.archived;
     refreshTaskDate();
     const stats = statistics(t.list);
-    $('histStat').textContent = t.settings.archived ? 'В архиве · история сохранена' : 'История и статистика дела';
+    $('histStat').textContent = t.settings.archived ? 'В архиве · история сохранена' : '';
+    $('histStat').hidden = !t.settings.archived;
     $('intervalInput').value = t.settings.interval ?? '';
     $('archiveBtn').textContent = t.settings.archived ? 'Вернуть из архива' : 'В архив';
     renderDial(t); renderInsights(t, stats);
-    let previousMonth = '';
-    const monthCounts = new Map();
-    t.list.forEach(e => { const m = e.date.slice(0, 7); monthCounts.set(m, (monthCounts.get(m) || 0) + 1); });
-    $('histList').innerHTML = t.list.map(e => {
-      const month = e.date.slice(0, 7), count = monthCounts.get(month);
-      const heading = month !== previousMonth ? `<li class="history-month">${fromISO(e.date).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })} · ${count} ${plural(count, 'выполнение', 'выполнения', 'выполнений')}</li>` : '';
-      previousMonth = month;
-      const d = daysSince(e.date);
-      const ago = d === 0 ? 'сегодня' : d === 1 ? 'вчера' : d > 0 ? `${d} ${plural(d, 'день', 'дня', 'дней')} назад` : '';
-      return `${heading}<li><span>${fmtDate(e.date)}<small>${ago}</small>${e.note ? `<span class="entry-note">${esc(e.note)}</span>` : ''}</span><details class="entry-menu"><summary aria-label="${esc('Действия с записью за ' + fmtDate(e.date))}">⋯</summary><div class="entry-actions"><button class="edit-entry" data-edit="${esc(e.id)}" aria-label="${esc('Изменить запись за ' + fmtDate(e.date))}">Изменить дату или комментарий</button><button class="del" data-id="${esc(e.id)}" aria-label="${esc('Удалить запись за ' + fmtDate(e.date))}">Удалить</button></div></details></li>`;
+    const groups = [];
+    t.list.forEach(e => { const m = e.date.slice(0, 7); const g = groups[groups.length - 1]; if (g && g.month === m) g.items.push(e); else groups.push({ month: m, items: [e] }); });
+    $('histList').innerHTML = groups.map(g => {
+      const count = g.items.length;
+      const title = fromISO(g.items[0].date).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
+      const rows = g.items.map(e => {
+        const d = daysSince(e.date);
+        const ago = d === 0 ? 'сегодня' : d === 1 ? 'вчера' : d > 0 ? `${d} ${plural(d, 'день', 'дня', 'дней')} назад` : '';
+        return `<li class="hist-row"><div class="hist-main"><div class="hist-line"><b>${fmtDate(e.date)}</b><small>${ago}</small></div>${e.note ? `<span class="entry-note">${esc(e.note)}</span>` : ''}</div><details class="entry-menu"><summary aria-label="${esc('Действия с записью за ' + fmtDate(e.date))}">⋯</summary><div class="entry-actions"><button class="edit-entry" data-edit="${esc(e.id)}" aria-label="${esc('Изменить запись за ' + fmtDate(e.date))}">Изменить дату или комментарий</button><button class="del" data-id="${esc(e.id)}" aria-label="${esc('Удалить запись за ' + fmtDate(e.date))}">Удалить</button></div></details></li>`;
+      }).join('');
+      return `<li class="history-month"><span>${title}</span><span>${count} ${plural(count, 'выполнение', 'выполнения', 'выполнений')}</span></li><li class="hist-group"><ul>${rows}</ul></li>`;
     }).join('');
   }
   $('histList').addEventListener('click', async e => { if (busy) return;
